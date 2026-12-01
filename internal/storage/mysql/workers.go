@@ -4,10 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 )
 
-func (s *Storage) GetAllWorkers(ctx context.Context, typeIzd string) ([]storage.GetWorkers, error) {
+func (s *Storage) GetAllWorkers(ctx context.Context, typeIzd string) ([]model.GetWorkers, error) {
 	const op = "storage.mysql.GetWorkers"
 
 	productToTeam := map[string]string{
@@ -44,7 +44,7 @@ func (s *Storage) GetAllWorkers(ctx context.Context, typeIzd string) ([]storage.
 		query = baseQuery + ` WHERE e.is_active = TRUE ORDER BY e.name ASC`
 	}
 
-	var workers []storage.GetWorkers
+	var workers []model.GetWorkers
 	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("%s: ошибка получения всех работников: %w", op, err)
@@ -52,7 +52,7 @@ func (s *Storage) GetAllWorkers(ctx context.Context, typeIzd string) ([]storage.
 	defer rows.Close()
 
 	for rows.Next() {
-		var worker storage.GetWorkers
+		var worker model.GetWorkers
 
 		err := rows.Scan(&worker.ID, &worker.Name)
 		if err != nil {
@@ -62,10 +62,14 @@ func (s *Storage) GetAllWorkers(ctx context.Context, typeIzd string) ([]storage.
 		workers = append(workers, worker)
 	}
 
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации", err)
+	}
+
 	return workers, nil
 }
 
-func (s *Storage) SaveOperationWorkers(ctx context.Context, req storage.SaveWorkers) error {
+func (s *Storage) SaveOperationWorkers(ctx context.Context, req model.SaveWorkers) error {
 	const op = "storage.mysql.SaveOperationWorkers"
 
 	tx, err := s.db.BeginTx(ctx, nil)

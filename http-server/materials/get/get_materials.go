@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/render"
 )
@@ -14,7 +14,7 @@ import (
 // Вспомогательный хэндлер, что бы смотреть материалы к заказу
 
 type MaterialProvider interface {
-	GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*storage.KlaesMaterials, error)
+	GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*model.KlaesMaterials, error)
 }
 
 func GetMaterials(log *slog.Logger, material MaterialProvider) http.HandlerFunc {

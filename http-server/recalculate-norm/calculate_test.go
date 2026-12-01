@@ -10,8 +10,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"vue-golang/internal/model"
 	"vue-golang/internal/service/recalculate"
-	"vue-golang/internal/storage"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -22,13 +22,13 @@ type MockNormCalculator struct {
 	mock.Mock
 }
 
-func (m *MockNormCalculator) CalculateNorm(ctx context.Context, orderNum string, pos int, typeIzd string, templateCode string, itemCount int, permisDopMaterial bool) ([]storage.Operation, recalculate.Context, error) {
+func (m *MockNormCalculator) CalculateNorm(ctx context.Context, orderNum string, pos int, typeIzd string, templateCode string, itemCount int, permisDopMaterial bool) ([]model.Operation, recalculate.Context, error) {
 	args := m.Called(ctx, orderNum, pos, typeIzd, templateCode, itemCount, permisDopMaterial)
 
 	// Безопасная обработка nil для слайса операций
-	var ops []storage.Operation
+	var ops []model.Operation
 	if args.Get(0) != nil {
-		ops = args.Get(0).([]storage.Operation)
+		ops = args.Get(0).([]model.Operation)
 	}
 
 	// Безопасная обработка nil для контекста
@@ -46,7 +46,7 @@ func testLogger() *slog.Logger {
 
 func TestCalculateNormOperations(t *testing.T) {
 	// Тестовые данные, которые будет возвращать наш мок
-	mockOperations := []storage.Operation{
+	mockOperations := []model.Operation{
 		{Name: "Сборка", Group: "", Value: 10, Minutes: 5, Count: 1},
 	}
 	mockContext := recalculate.Context{Type: "window"}

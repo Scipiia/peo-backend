@@ -1,4 +1,4 @@
-package storage
+package model
 
 type KlaesMaterials struct {
 	ID         int     `json:"id"`

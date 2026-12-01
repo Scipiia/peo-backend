@@ -3,10 +3,10 @@ package mysql
 import (
 	"context"
 	"fmt"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 )
 
-func (s *Storage) GetAllCoefficientAdmin(ctx context.Context) ([]*storage.CoefficientPEOAdmin, error) {
+func (s *Storage) GetAllCoefficientAdmin(ctx context.Context) ([]*model.CoefficientPEOAdmin, error) {
 	const op = "storage.mysql.sql.GetAllCoefficientAdmin"
 
 	stmt := `SELECT id, type, coefficient, is_active FROM dem_coefficient_al`
@@ -17,10 +17,10 @@ func (s *Storage) GetAllCoefficientAdmin(ctx context.Context) ([]*storage.Coeffi
 	}
 	defer rows.Close()
 
-	var coefs []*storage.CoefficientPEOAdmin
+	var coefs []*model.CoefficientPEOAdmin
 
 	for rows.Next() {
-		coef := &storage.CoefficientPEOAdmin{}
+		coef := &model.CoefficientPEOAdmin{}
 
 		err := rows.Scan(&coef.ID, &coef.Type, &coef.Coefficient, &coef.IsActive)
 		if err != nil {
@@ -37,7 +37,7 @@ func (s *Storage) GetAllCoefficientAdmin(ctx context.Context) ([]*storage.Coeffi
 	return coefs, nil
 }
 
-func (s *Storage) UpdateCoefficientPEOAdmin(ctx context.Context, coeffs []storage.CoefficientPEOAdmin) error {
+func (s *Storage) UpdateCoefficientPEOAdmin(ctx context.Context, coeffs []model.CoefficientPEOAdmin) error {
 	const op = "storage.mysql.sql.UpdateCoefficientPEOAdmin"
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -70,7 +70,7 @@ func (s *Storage) UpdateCoefficientPEOAdmin(ctx context.Context, coeffs []storag
 	return nil
 }
 
-func (s *Storage) GetAllEmployeesAdmin(ctx context.Context) ([]*storage.EmployeesAdmin, error) {
+func (s *Storage) GetAllEmployeesAdmin(ctx context.Context) ([]*model.EmployeesAdmin, error) {
 	const op = "storage.mysql.sql.GetAllEmployeesAdmin"
 
 	// 1. Получаем всех сотрудников
@@ -85,11 +85,11 @@ func (s *Storage) GetAllEmployeesAdmin(ctx context.Context) ([]*storage.Employee
 	}
 	defer rows.Close()
 
-	employeesMap := make(map[int]*storage.EmployeesAdmin)
+	employeesMap := make(map[int]*model.EmployeesAdmin)
 
 	for rows.Next() {
-		emp := &storage.EmployeesAdmin{
-			Teams: make([]*storage.TeamAdmin, 0), // или []*storage.Team
+		emp := &model.EmployeesAdmin{
+			Teams: make([]*model.TeamAdmin, 0), // или []*storage.Team
 		}
 		if err := rows.Scan(&emp.ID, &emp.Name, &emp.IsActive); err != nil {
 			return nil, fmt.Errorf("%s: ошибка сканирования сотрудника %w", op, err)
@@ -116,7 +116,7 @@ func (s *Storage) GetAllEmployeesAdmin(ctx context.Context) ([]*storage.Employee
 
 	for rows.Next() {
 		var employeeID int
-		team := &storage.TeamAdmin{}
+		team := &model.TeamAdmin{}
 		if err := rows.Scan(&employeeID, &team.ID, &team.Name, &team.Slug, &team.IsActive); err != nil {
 			return nil, fmt.Errorf("%s: ошибка сканирования команды %w", op, err)
 		}
@@ -130,7 +130,7 @@ func (s *Storage) GetAllEmployeesAdmin(ctx context.Context) ([]*storage.Employee
 	}
 
 	// Преобразуем map в slice
-	var employees []*storage.EmployeesAdmin
+	var employees []*model.EmployeesAdmin
 	for _, emp := range employeesMap {
 		employees = append(employees, emp)
 	}
@@ -138,7 +138,7 @@ func (s *Storage) GetAllEmployeesAdmin(ctx context.Context) ([]*storage.Employee
 	return employees, nil
 }
 
-func (s *Storage) GetAllTeamsAdmin(ctx context.Context) ([]*storage.TeamAdmin, error) {
+func (s *Storage) GetAllTeamsAdmin(ctx context.Context) ([]*model.TeamAdmin, error) {
 	const op = "storage.mysql.sql.GetAllTeamsAdmin"
 
 	stmt := `SELECT id, name, slug, is_active FROM dem_teams_al WHERE is_active = 1`
@@ -150,9 +150,9 @@ func (s *Storage) GetAllTeamsAdmin(ctx context.Context) ([]*storage.TeamAdmin, e
 
 	defer rows.Close()
 
-	var teams []*storage.TeamAdmin
+	var teams []*model.TeamAdmin
 	for rows.Next() {
-		team := &storage.TeamAdmin{}
+		team := &model.TeamAdmin{}
 		err := rows.Scan(&team.ID, &team.Name, &team.Slug, &team.IsActive)
 		if err != nil {
 			return nil, fmt.Errorf("%s: ошибка сканирования команд %w", op, err)
@@ -160,11 +160,14 @@ func (s *Storage) GetAllTeamsAdmin(ctx context.Context) ([]*storage.TeamAdmin, e
 
 		teams = append(teams, team)
 	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации %w", op, err)
+	}
 
 	return teams, nil
 }
 
-func (s *Storage) UpdateAllEmployeesAdmin(ctx context.Context, id int64, input storage.UpdateEmployeeInput) error {
+func (s *Storage) UpdateAllEmployeesAdmin(ctx context.Context, id int64, input model.UpdateEmployeeInput) error {
 	const op = "storage.mysql.sql.UpdateEmployeeWithTeams"
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -204,7 +207,7 @@ func (s *Storage) UpdateAllEmployeesAdmin(ctx context.Context, id int64, input s
 	return tx.Commit()
 }
 
-func (s *Storage) CreateEmployeeAdmin(ctx context.Context, input storage.CreateEmployeeInput) error {
+func (s *Storage) CreateEmployeeAdmin(ctx context.Context, input model.CreateEmployeeInput) error {
 	const op = "storage.mysql.sql.CreateEmployeeWithTeams"
 
 	tx, err := s.db.BeginTx(ctx, nil)

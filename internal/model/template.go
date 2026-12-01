@@ -1,4 +1,4 @@
-package storage
+package model
 
 type Template struct {
 	ID         int         `json:"ID"`
@@ -33,13 +33,12 @@ type Rule struct {
 	Condition map[string]interface{} `json:"condition"`
 	Mode      string                 `json:"mode"` // "set", "multiplied", "additive"
 
-	SetValue       float64 `json:"value"`   // fallback
-	SetMinutes     float64 `json:"minutes"` // fallback
+	SetValue       float64 `json:"value"`
+	SetMinutes     float64 `json:"minutes"`
 	ValuePerUnit   float64 `json:"value_per_unit"`
 	MinutesPerUnit float64 `json:"minutes_per_unit"`
 
 	UnitField string `json:"unitField,omitempty"`
-	// Set — можно удалить, если не используется
 }
 
 type TemplateAdmin struct {

@@ -3,7 +3,7 @@ package recalculate
 import (
 	"context"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -14,49 +14,49 @@ type MockNormStorage struct {
 	mock.Mock
 }
 
-func (m *MockNormStorage) GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*storage.KlaesMaterials, error) {
+func (m *MockNormStorage) GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*model.KlaesMaterials, error) {
 	args := m.Called(ctx, orderNum, pos)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.KlaesMaterials), args.Error(1)
+	return args.Get(0).([]*model.KlaesMaterials), args.Error(1)
 }
 
-func (m *MockNormStorage) GetTemplateByCode(ctx context.Context, code string) (*storage.Template, error) {
+func (m *MockNormStorage) GetTemplateByCode(ctx context.Context, code string) (*model.Template, error) {
 	args := m.Called(ctx, code)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).(*storage.Template), args.Error(1)
+	return args.Get(0).(*model.Template), args.Error(1)
 }
 
-func (m *MockNormStorage) GetDopInfoFromDemPrice(ctx context.Context, orderNum string) ([]*storage.DopInfoDemPrice, error) {
+func (m *MockNormStorage) GetDopInfoFromDemPrice(ctx context.Context, orderNum string) ([]*model.DopInfoDemPrice, error) {
 	args := m.Called(ctx, orderNum)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.DopInfoDemPrice), args.Error(1)
+	return args.Get(0).([]*model.DopInfoDemPrice), args.Error(1)
 }
 
 func TestCalculateNorm(t *testing.T) {
 	// Подготавливаем тестовые данные, которые будет возвращать наш мок
-	mockMaterials := []*storage.KlaesMaterials{
+	mockMaterials := []*model.KlaesMaterials{
 		{NameMat: "Тестовый материал", Count: 1},
 	}
-	mockTemplate := &storage.Template{
+	mockTemplate := &model.Template{
 		Code: "TPL-001",
-		Operations: []storage.Operation{
+		Operations: []model.Operation{
 			{Name: "Сборка", Group: "", Value: 10, Minutes: 5, Count: 1},
 		},
-		Rules: []storage.Rule{}, // Пустые правила для простоты теста
+		Rules: []model.Rule{}, // Пустые правила для простоты теста
 	}
-	mockDopInfo := []*storage.DopInfoDemPrice{
+	mockDopInfo := []*model.DopInfoDemPrice{
 		{NamePosition: "Доп. соединитель", Count: 2},
 	}
 
@@ -196,7 +196,7 @@ func TestCalculateNorm(t *testing.T) {
 func TestBuildContextWindow(t *testing.T) {
 	tests := []struct {
 		name      string
-		materials []*storage.KlaesMaterials
+		materials []*model.KlaesMaterials
 		expected  Context
 	}{
 		{
@@ -213,7 +213,7 @@ func TestBuildContextWindow(t *testing.T) {
 		},
 		{
 			name: "2 импоста",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Импост", Count: 2, Width: 500},
 			},
 			expected: Context{
@@ -224,7 +224,7 @@ func TestBuildContextWindow(t *testing.T) {
 		},
 		{
 			name: "Фурнитурная тяги 3 шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Фурнитурная тяга", Count: 3, Width: 500},
 			},
 			expected: Context{
@@ -234,7 +234,7 @@ func TestBuildContextWindow(t *testing.T) {
 		},
 		{
 			name: "Фурнитурная тяги 4 шт (суммируются)",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Фурнитурная тяга", Count: 2, Width: 500},
 				{NameMat: "Фурнитурная тяга", Count: 2, Width: 500},
 			},
@@ -245,7 +245,7 @@ func TestBuildContextWindow(t *testing.T) {
 		},
 		{
 			name: "Створки до 600мм",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Створка Т-образная", Count: 2, Width: 500},
 				{NameMat: "Створка Т-образная", Count: 2, Width: 300},
 			},
@@ -261,7 +261,7 @@ func TestBuildContextWindow(t *testing.T) {
 		},
 		{
 			name: "неизвестный материал игнорируется",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "неизвестный материал", Count: 99, Width: 500},
 			},
 			expected: Context{
@@ -270,7 +270,7 @@ func TestBuildContextWindow(t *testing.T) {
 		},
 		{
 			name: "Разные материалы",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Створка Т-образная", Count: 2, Width: 360},
 				{NameMat: "Створка Т-образная", Count: 2, Width: 550},
 				{NameMat: "Стойка-импост", Count: 4, Width: 650},
@@ -301,7 +301,7 @@ func TestBuildContextWindow(t *testing.T) {
 func TestBuildContextGlyhar(t *testing.T) {
 	tests := []struct {
 		name      string
-		materials []*storage.KlaesMaterials
+		materials []*model.KlaesMaterials
 		expected  Context
 	}{
 		{
@@ -318,7 +318,7 @@ func TestBuildContextGlyhar(t *testing.T) {
 		},
 		{
 			name: "2 импоста",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Импост", Count: 2, Width: 500},
 			},
 			expected: Context{
@@ -329,7 +329,7 @@ func TestBuildContextGlyhar(t *testing.T) {
 		},
 		{
 			name: "Створки меньше 600мм",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Створка-коробка", Count: 3, Width: 500},
 				{NameMat: "Створка-коробка", Count: 3, Width: 350},
 			},
@@ -352,7 +352,7 @@ func TestBuildContextGlyhar(t *testing.T) {
 func TestBuildContextDoor(t *testing.T) {
 	tests := []struct {
 		name      string
-		materials []*storage.KlaesMaterials
+		materials []*model.KlaesMaterials
 		expected  Context
 	}{
 		{
@@ -369,7 +369,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "2 импоста",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Импост", Count: 2, Width: 500},
 			},
 			expected: Context{
@@ -380,7 +380,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Створки меньше 600мм",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Створка-коробка", Count: 3, Width: 500},
 				{NameMat: "Створка-коробка", Count: 3, Width: 350},
 			},
@@ -392,7 +392,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Накладки стаблина",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Накладка на цилиндр Stublina", Count: 3},
 				{NameMat: "Накладка на цилиндр Stublina (под покраску)", Count: 3},
 			},
@@ -403,7 +403,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Притвор КП40",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Притвор КП40", Count: 1},
 			},
 			expected: Context{
@@ -414,7 +414,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Петли стандарт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Петля двухсекционная 67мм", Count: 1},
 			},
 			expected: Context{
@@ -425,7 +425,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Петли роликовые",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Петля роликовая для КП45", Count: 1},
 			},
 			expected: Context{
@@ -436,7 +436,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Петли 3 секционные",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Петля дверная трехсекционная с удлиненной базой", Count: 1},
 			},
 			expected: Context{
@@ -446,7 +446,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Петли фурал",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Петля Фурал дверная 2-част. с подшипником", Count: 1},
 			},
 			expected: Context{
@@ -458,7 +458,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Петли RDRH",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Петля роликовая RDRH", Count: 3},
 			},
 			expected: Context{
@@ -469,7 +469,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Многозапорный замок",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Многозапорный замок Stublina с управлением от ручки", Count: 1},
 				{NameMat: "Многозапорный замок KFV AS4350 с управлением от ручки", Count: 1},
 			},
@@ -480,7 +480,7 @@ func TestBuildContextDoor(t *testing.T) {
 		},
 		{
 			name: "Стандартный замок",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Замок Elementis 1153 (D30) (под нажимной гарнитур)", Count: 1},
 				{NameMat: "Замок MACO G-TS 57819(232011)", Count: 1},
 			},
@@ -501,8 +501,8 @@ func TestBuildContextDoor(t *testing.T) {
 func TestBuildContextLoggia(t *testing.T) {
 	tests := []struct {
 		name      string
-		materials []*storage.KlaesMaterials
-		dopInfo   []*storage.DopInfoDemPrice
+		materials []*model.KlaesMaterials
+		dopInfo   []*model.DopInfoDemPrice
 		expected  Context
 	}{
 		{
@@ -519,7 +519,7 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Количество рам 2шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Рама нижняя", Count: 2, Width: 500},
 			},
 			expected: Context{
@@ -529,7 +529,7 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Количество створок 6шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Створка верх/низ", Count: 3, Width: 500},
 				{NameMat: "Створка верх/низ", Count: 3, Width: 350},
 			},
@@ -540,7 +540,7 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Соединители 2шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Соединитель /сл.60-сл.60/", Count: 2},
 			},
 			expected: Context{
@@ -550,7 +550,7 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Притворы для ручки 2шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Притвор для ручки с защёлкой", Count: 2},
 			},
 			expected: Context{
@@ -560,7 +560,7 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Набор вставок 2шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Набор вставок", Count: 2},
 			},
 			expected: Context{
@@ -570,10 +570,10 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Соединители из dem_price + dem_klaes_materials 4шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Соединитель /сл.60-сл.60/", Count: 2},
 			},
-			dopInfo: []*storage.DopInfoDemPrice{
+			dopInfo: []*model.DopInfoDemPrice{
 				{NamePosition: "Соединитель", Count: 2},
 			},
 			expected: Context{
@@ -583,10 +583,10 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Притворы из dem_price + dem_klaes_materials 4шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Притвор для ручки с защёлкой", Count: 2},
 			},
-			dopInfo: []*storage.DopInfoDemPrice{
+			dopInfo: []*model.DopInfoDemPrice{
 				{NamePosition: "Притвор", Count: 2},
 			},
 			expected: Context{
@@ -596,7 +596,7 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Количество створок 2шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Створка верх/низ", Count: 4},
 			},
 			expected: Context{
@@ -606,7 +606,7 @@ func TestBuildContextLoggia(t *testing.T) {
 		},
 		{
 			name: "Подготовка комплектующих 5шт",
-			materials: []*storage.KlaesMaterials{
+			materials: []*model.KlaesMaterials{
 				{NameMat: "Набор вставок", Count: 4.5},
 			},
 			expected: Context{
@@ -651,7 +651,7 @@ func TestCompareFloatField(t *testing.T) {
 }
 
 func TestApplyRules(t *testing.T) {
-	baseOps := []storage.Operation{
+	baseOps := []model.Operation{
 		{Name: "Напиловка", Group: "", Value: 10, Minutes: 10, Count: 1},
 		{Name: "Упаковка", Group: "ign", Value: 999, Minutes: 999, Count: 1},
 	}
@@ -660,14 +660,14 @@ func TestApplyRules(t *testing.T) {
 
 	tests := []struct {
 		name          string
-		rules         []storage.Rule
+		rules         []model.Rule
 		itemCount     int
 		targetOpName  string // <-- ДОБАВИЛИ: имя операции, которую проверяем
 		expectedValue float64
 	}{
 		{
 			name: "Set: режим полной замены значения",
-			rules: []storage.Rule{
+			rules: []model.Rule{
 				{Operation: "Напиловка", Mode: "set", SetValue: 100, SetMinutes: 100},
 			},
 			itemCount:     2,
@@ -676,7 +676,7 @@ func TestApplyRules(t *testing.T) {
 		},
 		{
 			name: "Additive: режим добавления значения",
-			rules: []storage.Rule{
+			rules: []model.Rule{
 				{Operation: "Напиловка", Mode: "additive", ValuePerUnit: 10},
 			},
 			itemCount:     2,
@@ -685,7 +685,7 @@ func TestApplyRules(t *testing.T) {
 		},
 		{
 			name: "Multiplied: режим умножения значения",
-			rules: []storage.Rule{
+			rules: []model.Rule{
 				{Operation: "Напиловка", Mode: "multiplied", ValuePerUnit: 10, UnitField: "HasImpostCount"},
 			},
 			itemCount:     2,
@@ -694,7 +694,7 @@ func TestApplyRules(t *testing.T) {
 		},
 		{
 			name: "AdditivePlusMultiplied: режим умножения и сложения",
-			rules: []storage.Rule{
+			rules: []model.Rule{
 				{Operation: "Напиловка", Mode: "additivePlusMultiplied", ValuePerUnit: 10, UnitField: "HasImpostCount"},
 			},
 			itemCount:     2,
@@ -703,7 +703,7 @@ func TestApplyRules(t *testing.T) {
 		},
 		{
 			name: "Minus: режим вычитания",
-			rules: []storage.Rule{
+			rules: []model.Rule{
 				{Operation: "Напиловка", Mode: "minus", ValuePerUnit: 3},
 			},
 			itemCount:     2,
@@ -712,7 +712,7 @@ func TestApplyRules(t *testing.T) {
 		},
 		{
 			name:          "Ign: группа ign НЕ умножается на itemCount",
-			rules:         []storage.Rule{},
+			rules:         []model.Rule{},
 			itemCount:     3,
 			targetOpName:  "Упаковка", // <-- ПРОВЕРЯЕМ ИМЕННО ЕЁ
 			expectedValue: 999,        // <-- Значение должно остаться 999, а не 2997
@@ -721,13 +721,13 @@ func TestApplyRules(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ops := make([]storage.Operation, len(baseOps))
+			ops := make([]model.Operation, len(baseOps))
 			copy(ops, baseOps)
 
 			result := ApplyRules(ops, tt.rules, ctx, tt.itemCount)
 
 			// Ищем именно ту операцию, которую указали в targetOpName
-			var targetOp *storage.Operation
+			var targetOp *model.Operation
 			for i := range result {
 				if result[i].Name == tt.targetOpName {
 					targetOp = &result[i]

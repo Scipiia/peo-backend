@@ -5,7 +5,7 @@ import (
 	"errors"
 	"regexp"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
@@ -107,9 +107,9 @@ func TestSaveOperationWorkers_OK(t *testing.T) {
 
 	stor := &Storage{db: db}
 
-	req := storage.SaveWorkers{
+	req := model.SaveWorkers{
 		RootProductID: 100,
-		Assignments: []storage.OperationWorkers{
+		Assignments: []model.OperationWorkers{
 			{
 				ProductID:     101,
 				OperationName: "Сборка",
@@ -154,12 +154,12 @@ func TestSaveOperationWorkers_OK(t *testing.T) {
 func TestSaveOperationWorkers_Errors(t *testing.T) {
 	tests := []struct {
 		name      string
-		setupMock func(mock sqlmock.Sqlmock, req storage.SaveWorkers)
+		setupMock func(mock sqlmock.Sqlmock, req model.SaveWorkers)
 		wantError string
 	}{
 		{
 			name: "Delete error",
-			setupMock: func(mock sqlmock.Sqlmock, req storage.SaveWorkers) {
+			setupMock: func(mock sqlmock.Sqlmock, req model.SaveWorkers) {
 				mock.ExpectBegin()
 
 				mock.ExpectExec(regexp.QuoteMeta(
@@ -177,7 +177,7 @@ func TestSaveOperationWorkers_Errors(t *testing.T) {
 		},
 		{
 			name: "Insert error",
-			setupMock: func(mock sqlmock.Sqlmock, req storage.SaveWorkers) {
+			setupMock: func(mock sqlmock.Sqlmock, req model.SaveWorkers) {
 				mock.ExpectBegin()
 
 				mock.ExpectExec(
@@ -204,7 +204,7 @@ func TestSaveOperationWorkers_Errors(t *testing.T) {
 		},
 		{
 			name: "Prepare error",
-			setupMock: func(mock sqlmock.Sqlmock, req storage.SaveWorkers) {
+			setupMock: func(mock sqlmock.Sqlmock, req model.SaveWorkers) {
 				mock.ExpectBegin()
 
 				mock.ExpectExec(regexp.QuoteMeta("DELETE FROM dem_operation_executors_al")).
@@ -220,7 +220,7 @@ func TestSaveOperationWorkers_Errors(t *testing.T) {
 		},
 		{
 			name: "Update status error",
-			setupMock: func(mock sqlmock.Sqlmock, req storage.SaveWorkers) {
+			setupMock: func(mock sqlmock.Sqlmock, req model.SaveWorkers) {
 				mock.ExpectBegin()
 
 				mock.ExpectExec(regexp.QuoteMeta("DELETE FROM dem_operation_executors_al")).
@@ -261,10 +261,10 @@ func TestSaveOperationWorkers_Errors(t *testing.T) {
 
 			stor := Storage{db: db}
 
-			req := storage.SaveWorkers{
+			req := model.SaveWorkers{
 				RootProductID: 100,
 				UpdateStatus:  "assigned",
-				Assignments: []storage.OperationWorkers{
+				Assignments: []model.OperationWorkers{
 					{
 						ProductID:     101,
 						OperationName: "Сборка",

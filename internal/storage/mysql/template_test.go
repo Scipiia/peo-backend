@@ -6,7 +6,7 @@ import (
 	"errors"
 	"regexp"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
@@ -202,7 +202,7 @@ func TestUpdateTemplateAdmin_OK(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
 	var id = 1
-	req := storage.TemplateAdmin{
+	req := model.TemplateAdmin{
 		Code:      "2",
 		Category:  "category",
 		IsActive:  true,
@@ -232,7 +232,7 @@ func TestUpdateTemplateAdmin_UpdateTemplateError(t *testing.T) {
 		WillReturnError(errors.New("ошибка обновления шаблона нормирования"))
 
 	var id = 1
-	req := storage.TemplateAdmin{
+	req := model.TemplateAdmin{
 		Code:      "2",
 		Category:  "category",
 		IsActive:  true,
@@ -262,7 +262,7 @@ func TestCreateTemplateAdmin_OK(t *testing.T) {
 		WithArgs("2", "name", "category", "[{}]", true, "systema", "izd", "profile", "head_name", "").
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
-	req := storage.TemplateAdmin{
+	req := model.TemplateAdmin{
 		Code:      "2",
 		Name:      "name",
 		Category:  "category",
@@ -292,7 +292,7 @@ func TestCreateTemplateAdmin_InsertError(t *testing.T) {
 		WithArgs("2", "name", "category", "[{}]", true, "systema", "izd", "profile", "head_name", "").
 		WillReturnError(errors.New("Ошибка сохранения шаблона в базу"))
 
-	req := storage.TemplateAdmin{
+	req := model.TemplateAdmin{
 		Code:      "2",
 		Name:      "name",
 		Category:  "category",

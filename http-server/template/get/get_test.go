@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -20,14 +20,14 @@ type MockTemplateByCodeGetter struct {
 	mock.Mock
 }
 
-func (m *MockTemplateByCodeGetter) GetTemplateByCode(ctx context.Context, code string) (*storage.Template, error) {
+func (m *MockTemplateByCodeGetter) GetTemplateByCode(ctx context.Context, code string) (*model.Template, error) {
 	args := m.Called(ctx, code)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).(*storage.Template), args.Error(1)
+	return args.Get(0).(*model.Template), args.Error(1)
 }
 
 func TestGetTemplatesByCode(t *testing.T) {
@@ -35,7 +35,7 @@ func TestGetTemplatesByCode(t *testing.T) {
 		name       string
 		code       string
 		wantStatus int
-		mockResult *storage.Template
+		mockResult *model.Template
 		mockError  error
 		wantBody   string
 		needMock   bool
@@ -44,7 +44,7 @@ func TestGetTemplatesByCode(t *testing.T) {
 			name:       "OK",
 			code:       "1",
 			wantStatus: http.StatusOK,
-			mockResult: &storage.Template{Code: "1"},
+			mockResult: &model.Template{Code: "1"},
 			needMock:   true,
 		},
 		{
@@ -90,7 +90,7 @@ func TestGetTemplatesByCode(t *testing.T) {
 			}
 
 			if tt.mockResult != nil {
-				var response storage.Template
+				var response model.Template
 
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				assert.NoError(t, err)
@@ -107,27 +107,27 @@ type MockAllTemplatesGetter struct {
 	mock.Mock
 }
 
-func (m *MockAllTemplatesGetter) GetAllTemplates(ctx context.Context) ([]*storage.Template, error) {
+func (m *MockAllTemplatesGetter) GetAllTemplates(ctx context.Context) ([]*model.Template, error) {
 	args := m.Called(ctx)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.Template), args.Error(1)
+	return args.Get(0).([]*model.Template), args.Error(1)
 }
 
 func TestGetAllTemplates(t *testing.T) {
 	tests := []struct {
 		name       string
-		mockResult []*storage.Template
+		mockResult []*model.Template
 		mockError  error
 		wantStatus int
 		wantBody   string
 	}{
 		{
 			name:       "OK",
-			mockResult: []*storage.Template{{Code: "1"}, {Code: "2"}},
+			mockResult: []*model.Template{{Code: "1"}, {Code: "2"}},
 			wantStatus: http.StatusOK,
 		},
 		{
@@ -138,7 +138,7 @@ func TestGetAllTemplates(t *testing.T) {
 		},
 		{
 			name:       "Empty result",
-			mockResult: []*storage.Template{},
+			mockResult: []*model.Template{},
 			wantStatus: http.StatusOK,
 		},
 	}
@@ -161,7 +161,7 @@ func TestGetAllTemplates(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, w.Code)
 
 			if tt.mockResult != nil {
-				var response []*storage.Template
+				var response []*model.Template
 
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				assert.NoError(t, err)

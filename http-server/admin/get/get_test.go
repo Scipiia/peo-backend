@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -19,18 +19,18 @@ type MockAdminCoefGetter struct {
 	mock.Mock
 }
 
-func (m *MockAdminCoefGetter) GetAllCoefficientAdmin(ctx context.Context) ([]*storage.CoefficientPEOAdmin, error) {
+func (m *MockAdminCoefGetter) GetAllCoefficientAdmin(ctx context.Context) ([]*model.CoefficientPEOAdmin, error) {
 	args := m.Called(ctx)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.CoefficientPEOAdmin), args.Error(1)
+	return args.Get(0).([]*model.CoefficientPEOAdmin), args.Error(1)
 }
 
 func TestGetCoefficientAdmin_OK(t *testing.T) {
-	result := []*storage.CoefficientPEOAdmin{
+	result := []*model.CoefficientPEOAdmin{
 		{
 			Type:        "window",
 			Coefficient: 1.2,
@@ -81,18 +81,18 @@ type MockAllEmployeesAdminGetter struct {
 	mock.Mock
 }
 
-func (m *MockAllEmployeesAdminGetter) GetAllEmployeesAdmin(ctx context.Context) ([]*storage.EmployeesAdmin, error) {
+func (m *MockAllEmployeesAdminGetter) GetAllEmployeesAdmin(ctx context.Context) ([]*model.EmployeesAdmin, error) {
 	args := m.Called(ctx)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.EmployeesAdmin), args.Error(1)
+	return args.Get(0).([]*model.EmployeesAdmin), args.Error(1)
 }
 
 func TestGetAllEmployeesAdmin_OK(t *testing.T) {
-	result := []*storage.EmployeesAdmin{
+	result := []*model.EmployeesAdmin{
 		{
 			Name: "Ivanov",
 		},
@@ -142,18 +142,18 @@ type MockAdminAllTeamsGetter struct {
 	mock.Mock
 }
 
-func (m *MockAdminAllTeamsGetter) GetAllTeamsAdmin(ctx context.Context) ([]*storage.TeamAdmin, error) {
+func (m *MockAdminAllTeamsGetter) GetAllTeamsAdmin(ctx context.Context) ([]*model.TeamAdmin, error) {
 	args := m.Called(ctx)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.TeamAdmin), args.Error(1)
+	return args.Get(0).([]*model.TeamAdmin), args.Error(1)
 }
 
 func TestGetAllTeams_OK(t *testing.T) {
-	result := []*storage.TeamAdmin{
+	result := []*model.TeamAdmin{
 		{
 			Name: "окна и двери",
 			Slug: "window",

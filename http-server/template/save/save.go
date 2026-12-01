@@ -6,24 +6,24 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 )
 
 type TemplateCreateProvider interface {
-	CreateTemplateAdmin(ctx context.Context, res storage.TemplateAdmin) error
+	CreateTemplateAdmin(ctx context.Context, res model.TemplateAdmin) error
 }
 
 type TemplateAdminSaveRequest struct {
-	Code       string              `json:"code"`
-	Category   string              `json:"category"`
-	IsActive   bool                `json:"is_active"`
-	Name       string              `json:"name"`
-	Profile    string              `json:"profile"`
-	Systema    string              `json:"systema"`
-	TypeIzd    string              `json:"type_izd"`
-	Operations []storage.Operation `json:"operations"`
-	Rules      []storage.Rule      `json:"rules"`
-	HeadName   string              `json:"head_name"`
+	Code       string            `json:"code"`
+	Category   string            `json:"category"`
+	IsActive   bool              `json:"is_active"`
+	Name       string            `json:"name"`
+	Profile    string            `json:"profile"`
+	Systema    string            `json:"systema"`
+	TypeIzd    string            `json:"type_izd"`
+	Operations []model.Operation `json:"operations"`
+	Rules      []model.Rule      `json:"rules"`
+	HeadName   string            `json:"head_name"`
 }
 
 // SaveTemplateAdmin создание и сохранение нового шаблона операции
@@ -55,7 +55,7 @@ func SaveTemplateAdmin(log *slog.Logger, temp TemplateCreateProvider) http.Handl
 		}
 
 		if req.Rules == nil {
-			req.Rules = []storage.Rule{}
+			req.Rules = []model.Rule{}
 		}
 
 		rulesJSON, err := json.Marshal(req.Rules)
@@ -65,7 +65,7 @@ func SaveTemplateAdmin(log *slog.Logger, temp TemplateCreateProvider) http.Handl
 			return
 		}
 
-		err = temp.CreateTemplateAdmin(r.Context(), storage.TemplateAdmin{
+		err = temp.CreateTemplateAdmin(r.Context(), model.TemplateAdmin{
 			Code:      req.Code,
 			Category:  req.Category,
 			IsActive:  req.IsActive,

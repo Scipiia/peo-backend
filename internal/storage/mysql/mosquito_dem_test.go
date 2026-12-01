@@ -29,23 +29,23 @@ func TestGetMosquitoOrderDetails_ByNewID_OK(t *testing.T) {
 	executorRows := sqlmock.NewRows([]string{"employee_id", "actual_minutes", "actual_value"}).AddRow(1, 90, 1.5)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position, ready_date
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 		WHERE id = ? AND type = 'mosquito' AND part_type = 'main'`)).
 		WithArgs(reqID).
 		WillReturnRows(productRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-            FROM dem_operation_values_al 
-            WHERE product_id = ? 
+			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+            FROM dem_operation_values_al
+            WHERE product_id = ?
             ORDER BY sort_operation ASC, id ASC
 		`)).
 		WithArgs(reqID).
 		WillReturnRows(operationRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT employee_id, actual_minutes, actual_value 
-            FROM dem_operation_executors_al 
+			SELECT employee_id, actual_minutes, actual_value
+            FROM dem_operation_executors_al
             WHERE product_id = ? AND operation_name = ?
 		`)).
 		WithArgs(reqID, "cut").
@@ -87,7 +87,7 @@ func TestGetMosquitoOrderDetails_FoundByOrderNum_OK(t *testing.T) {
 	executorRows := sqlmock.NewRows([]string{"employee_id", "actual_minutes", "actual_value"}).AddRow(1, 90, 1.5)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position, ready_date
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 		WHERE id = ? AND type = 'mosquito' AND part_type = 'main'`)).
 		WithArgs(reqID).
 		WillReturnError(sql.ErrNoRows)
@@ -99,24 +99,24 @@ func TestGetMosquitoOrderDetails_FoundByOrderNum_OK(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"numorders"}).AddRow(reqOrderNum))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position
-		FROM dem_product_instances_al 
-		WHERE order_num = ? AND type = 'mosquito' AND part_type = 'main' 
+		FROM dem_product_instances_al
+		WHERE order_num = ? AND type = 'mosquito' AND part_type = 'main'
 		ORDER BY id DESC LIMIT 1`)).
 		WithArgs(reqOrderNum).
 		WillReturnRows(productRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-            FROM dem_operation_values_al 
-            WHERE product_id = ? 
+			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+            FROM dem_operation_values_al
+            WHERE product_id = ?
             ORDER BY sort_operation ASC, id ASC
 		`)).
 		WithArgs(reqID).
 		WillReturnRows(operationRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT employee_id, actual_minutes, actual_value 
-            FROM dem_operation_executors_al 
+			SELECT employee_id, actual_minutes, actual_value
+            FROM dem_operation_executors_al
             WHERE product_id = ? AND operation_name = ?
 		`)).
 		WithArgs(reqID, "cut").
@@ -150,7 +150,7 @@ func TestGetMosquitoOrderDetails_LegacyNotFound(t *testing.T) {
 	const reqID int64 = 1
 
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position, ready_date
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 		WHERE id = ? AND type = 'mosquito' AND part_type = 'main'`)).
 		WithArgs(reqID).
 		WillReturnError(sql.ErrNoRows)
@@ -206,15 +206,15 @@ func TestImportMosquitoFromLegacy_OK(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"vid", "kol_vo"}).AddRow(5, 10))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT 
+		SELECT
         d.name_mat,
         SUM(d.allowances) as total_value,
         SUM(d.kol_vo) as total_count
     FROM dem_orderdetails d
-    WHERE d.orderid = ? 
+    WHERE d.orderid = ?
       AND d.type_m_id = 30
     GROUP BY d.articul_mat, d.name_mat, d.messure
-    ORDER BY FIELD(d.name_mat, 
+    ORDER BY FIELD(d.name_mat,
         'Напиловка',
         'Сборка, опрессовка',
         'Сборка',
@@ -231,7 +231,7 @@ func TestImportMosquitoFromLegacy_OK(t *testing.T) {
 
 	mock.ExpectExec(regexp.QuoteMeta(`
 		INSERT INTO dem_product_instances_al (
-            order_num, template_code, name, customer, count, total_time, 
+            order_num, template_code, name, customer, count, total_time,
             type, part_type, parent_assembly, status, position, sqr, type_izd, profile, systema
         ) VALUES (?, '0', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, '', '')
 	`)).
@@ -367,15 +367,15 @@ func TestTestImportMosquitoFromLegacy_NoOperations(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"vid", "kol_vo"}).AddRow(5, 10))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT 
+		SELECT
         d.name_mat,
         SUM(d.allowances) as total_value,
         SUM(d.kol_vo) as total_count
     FROM dem_orderdetails d
-    WHERE d.orderid = ? 
+    WHERE d.orderid = ?
       AND d.type_m_id = 30
     GROUP BY d.articul_mat, d.name_mat, d.messure
-    ORDER BY FIELD(d.name_mat, 
+    ORDER BY FIELD(d.name_mat,
         'Напиловка',
         'Сборка, опрессовка',
         'Сборка',
@@ -431,15 +431,15 @@ func TestImportMosquitoFromLegacy_InsertOperationsError(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"vid", "kol_vo"}).AddRow(5, 10))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT 
+		SELECT
         d.name_mat,
         SUM(d.allowances) as total_value,
         SUM(d.kol_vo) as total_count
     FROM dem_orderdetails d
-    WHERE d.orderid = ? 
+    WHERE d.orderid = ?
       AND d.type_m_id = 30
     GROUP BY d.articul_mat, d.name_mat, d.messure
-    ORDER BY FIELD(d.name_mat, 
+    ORDER BY FIELD(d.name_mat,
         'Напиловка',
         'Сборка, опрессовка',
         'Сборка',
@@ -456,7 +456,7 @@ func TestImportMosquitoFromLegacy_InsertOperationsError(t *testing.T) {
 
 	mock.ExpectExec(regexp.QuoteMeta(`
 		INSERT INTO dem_product_instances_al (
-            order_num, template_code, name, customer, count, total_time, 
+            order_num, template_code, name, customer, count, total_time,
             type, part_type, parent_assembly, status, position, sqr, type_izd, profile, systema
         ) VALUES (?, '0', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, '', '')
 	`)).
@@ -490,16 +490,16 @@ func TestLoadOperationsForProduct_OK(t *testing.T) {
 
 	const productID int64 = 1
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-                FROM dem_operation_values_al 
-                WHERE product_id = ? 
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+                FROM dem_operation_values_al
+                WHERE product_id = ?
                 ORDER BY sort_operation ASC, id ASC`)).
 		WithArgs(productID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "operation_name", "operation_label", "count", "value", "minutes", "sort_operation"}).
 			AddRow(1, "Разметка", "Разметка", 2, 1.5, 90, 0))
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT employee_id, actual_minutes, actual_value 
-                     FROM dem_operation_executors_al 
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT employee_id, actual_minutes, actual_value
+                     FROM dem_operation_executors_al
                      WHERE product_id = ? AND operation_name = ?`)).
 		WithArgs(productID, "Разметка").
 		WillReturnRows(sqlmock.NewRows([]string{"employee_id", "actual_minutes", "actual_value"}).
@@ -535,9 +535,9 @@ func TestLoadOperationsForProduct_OperationError(t *testing.T) {
 
 	const productID int64 = 1
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-                FROM dem_operation_values_al 
-                WHERE product_id = ? 
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+                FROM dem_operation_values_al
+                WHERE product_id = ?
                 ORDER BY sort_operation ASC, id ASC`)).
 		WithArgs(productID).
 		WillReturnError(errors.New("scan operation"))
@@ -559,16 +559,16 @@ func TestLoadOperationsForProduct_AssignedError(t *testing.T) {
 
 	const productID int64 = 1
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-                FROM dem_operation_values_al 
-                WHERE product_id = ? 
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+                FROM dem_operation_values_al
+                WHERE product_id = ?
                 ORDER BY sort_operation ASC, id ASC`)).
 		WithArgs(productID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "operation_name", "operation_label", "count", "value", "minutes", "sort_operation"}).
 			AddRow(1, "Разметка", "Разметка", 2, 1.5, 90, 0))
 
-	mock.ExpectQuery(regexp.QuoteMeta(`SELECT employee_id, actual_minutes, actual_value 
-                     FROM dem_operation_executors_al 
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT employee_id, actual_minutes, actual_value
+                     FROM dem_operation_executors_al
                      WHERE product_id = ? AND operation_name = ?`)).
 		WithArgs(productID, "Разметка").
 		WillReturnError(errors.New("error iterating executors"))

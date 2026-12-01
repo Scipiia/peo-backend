@@ -1,4 +1,4 @@
-package storage
+package model
 
 type Order struct {
 	ID       int    `json:"id"`
@@ -17,11 +17,6 @@ type OrderDemPrice struct {
 	Image        *string  `json:"image"`
 	Color        *string  `json:"color"`
 	Sqr          float64  `json:"sqr"`
-}
-
-type ResultOrderDetails1 struct {
-	Order         *Order           `json:"order_dem_norm"`
-	OrderDemPrice []*OrderDemPrice `json:"order_dem_price"`
 }
 
 type ResultOrderDetails struct {

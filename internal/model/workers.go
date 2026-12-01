@@ -1,4 +1,4 @@
-package storage
+package model
 
 type SaveWorkers struct {
 	Assignments   []OperationWorkers `json:"assignments"`

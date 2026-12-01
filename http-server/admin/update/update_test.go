@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -22,12 +22,12 @@ type MockAdminCoefUpdater struct {
 	mock.Mock
 }
 
-func (m *MockAdminCoefUpdater) UpdateCoefficientPEOAdmin(ctx context.Context, coeffs []storage.CoefficientPEOAdmin) error {
+func (m *MockAdminCoefUpdater) UpdateCoefficientPEOAdmin(ctx context.Context, coeffs []model.CoefficientPEOAdmin) error {
 	return m.Called(ctx, coeffs).Error(0)
 }
 
 func TestUpdateCoefficientAdmin_OK(t *testing.T) {
-	coeffs := []storage.CoefficientPEOAdmin{
+	coeffs := []model.CoefficientPEOAdmin{
 		{
 			Type:        "window",
 			Coefficient: 99.9,
@@ -77,7 +77,7 @@ func TestUpdateCoefficientAdmin_InvalidJSON(t *testing.T) {
 
 func TestUpdateCoefficientAdmin_InternalError(t *testing.T) {
 
-	coeffs := []storage.CoefficientPEOAdmin{
+	coeffs := []model.CoefficientPEOAdmin{
 		{
 			Type:        "window",
 			Coefficient: 99.9,
@@ -110,12 +110,12 @@ type MockAdminEmployeesUpdater struct {
 	mock.Mock
 }
 
-func (m *MockAdminEmployeesUpdater) UpdateAllEmployeesAdmin(ctx context.Context, id int64, input storage.UpdateEmployeeInput) error {
+func (m *MockAdminEmployeesUpdater) UpdateAllEmployeesAdmin(ctx context.Context, id int64, input model.UpdateEmployeeInput) error {
 	return m.Called(ctx, id, input).Error(0)
 }
 
 func TestUpdateEmployeesAdmin_OK(t *testing.T) {
-	input := storage.UpdateEmployeeInput{
+	input := model.UpdateEmployeeInput{
 		Name:     "Ivan",
 		IsActive: true,
 	}
@@ -188,7 +188,7 @@ func TestUpdateEmployeesAdmin_InvalidJSON(t *testing.T) {
 }
 
 func TestUpdateEmployeesAdmin_InternalError(t *testing.T) {
-	input := storage.UpdateEmployeeInput{
+	input := model.UpdateEmployeeInput{
 		Name:     "Ivan",
 		IsActive: true,
 	}

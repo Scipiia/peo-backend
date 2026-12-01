@@ -6,15 +6,15 @@ import (
 	"math"
 	"strings"
 	"vue-golang/internal/constants"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"golang.org/x/sync/errgroup"
 )
 
 type NormStorage interface {
-	GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*storage.KlaesMaterials, error)
-	GetTemplateByCode(ctx context.Context, code string) (*storage.Template, error)
-	GetDopInfoFromDemPrice(ctx context.Context, orderNum string) ([]*storage.DopInfoDemPrice, error)
+	GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*model.KlaesMaterials, error)
+	GetTemplateByCode(ctx context.Context, code string) (*model.Template, error)
+	GetDopInfoFromDemPrice(ctx context.Context, orderNum string) ([]*model.DopInfoDemPrice, error)
 }
 
 type NormService struct {
@@ -56,7 +56,8 @@ type Context struct {
 	PritvorKP40    float64
 	HasPritvorKP40 bool
 
-	TagCountWin float64
+	TagCountWin            float64
+	TagCountComplectCTNWin float64
 
 	//Loggia
 	LogRamCount     float64
@@ -104,13 +105,13 @@ type Context struct {
 //}
 
 // TODO приколы с горутинами
-func (s *NormService) CalculateNorm(ctx context.Context, orderNum string, pos int, typeIzd string, templateCode string, itemCount int, permisDopMaterial bool) ([]storage.Operation, Context, error) {
+func (s *NormService) CalculateNorm(ctx context.Context, orderNum string, pos int, typeIzd string, templateCode string, itemCount int, permisDopMaterial bool) ([]model.Operation, Context, error) {
 	const op = "service.norm_service_rules.CalculateNorm"
 
 	var (
-		materials []*storage.KlaesMaterials
-		template  *storage.Template
-		dopInfo   []*storage.DopInfoDemPrice
+		materials []*model.KlaesMaterials
+		template  *model.Template
+		dopInfo   []*model.DopInfoDemPrice
 	)
 
 	g, gCtx := errgroup.WithContext(ctx)
@@ -144,11 +145,11 @@ func (s *NormService) CalculateNorm(ctx context.Context, orderNum string, pos in
 		return nil, Context{}, fmt.Errorf("%s %w", op, err)
 	}
 
-	var dopInfoToUse []*storage.DopInfoDemPrice
+	var dopInfoToUse []*model.DopInfoDemPrice
 	if permisDopMaterial {
 		dopInfoToUse = dopInfo
 	} else {
-		dopInfoToUse = []*storage.DopInfoDemPrice{}
+		dopInfoToUse = []*model.DopInfoDemPrice{}
 	}
 
 	buildContext, err := BuildContext(materials, dopInfoToUse, typeIzd, itemCount)
@@ -161,7 +162,7 @@ func (s *NormService) CalculateNorm(ctx context.Context, orderNum string, pos in
 	return result, buildContext, nil
 }
 
-func BuildContextGlyhar(materials []*storage.KlaesMaterials) Context {
+func BuildContextGlyhar(materials []*model.KlaesMaterials) Context {
 	ctx := Context{Type: "glyhar"}
 
 	for _, m := range materials {
@@ -191,7 +192,7 @@ func BuildContextGlyhar(materials []*storage.KlaesMaterials) Context {
 	return ctx
 }
 
-func BuildContextWindow(materials []*storage.KlaesMaterials) Context {
+func BuildContextWindow(materials []*model.KlaesMaterials) Context {
 	ctx := Context{Type: "window"}
 
 	for _, m := range materials {
@@ -218,16 +219,19 @@ func BuildContextWindow(materials []*storage.KlaesMaterials) Context {
 			ctx.TagCountWin += m.Count
 		}
 
+		if constants.TagCountComplectCTNWin[name] && constants.TagCountComplectCTNWin[m.ArticulMat] {
+			ctx.TagCountComplectCTNWin += m.Count
+		}
 	}
 
 	ctx.StvCountForOpres = ctx.StvWindowCount / 4.0
 
-	//log.Printf("Смотрим материалы: HasImpost=%v, ImpostCount=%f, StvCount=%f, TagCount=%f, StvCountAll=%f", ctx.HasImpost, ctx.ImpostCount, ctx.StvWindowCount, ctx.TagCountWin, ctx.StvCountForOpres)
+	//log.Printf("Смотрим материалы: HasImpost=%v, ImpostCount=%f, StvCount=%f, TagCount=%f, StvCountAll=%f, TagCountComplectCTNWin=%f", ctx.HasImpost, ctx.ImpostCount, ctx.StvWindowCount, ctx.TagCountWin, ctx.StvCountForOpres, ctx.TagCountComplectCTNWin)
 
 	return ctx
 }
 
-func BuildContextDoor(materials []*storage.KlaesMaterials, dopInfo []*storage.DopInfoDemPrice) Context {
+func BuildContextDoor(materials []*model.KlaesMaterials, dopInfo []*model.DopInfoDemPrice) Context {
 	ctx := Context{Type: "door"}
 
 	for _, m := range materials {
@@ -313,48 +317,27 @@ func BuildContextDoor(materials []*storage.KlaesMaterials, dopInfo []*storage.Do
 	return ctx
 }
 
-func BuildContextLoggia(materials []*storage.KlaesMaterials, dopInfo []*storage.DopInfoDemPrice) Context {
+func BuildContextLoggia(materials []*model.KlaesMaterials, dopInfo []*model.DopInfoDemPrice) Context {
 	ctx := Context{Type: "loggia"}
 
 	for _, m := range materials {
 		name := strings.TrimSpace(m.NameMat)
 
-		// if name == "Рама нижняя" || name == "Рама нижняя Сл.90" {
-		// 	ctx.LogRamCount += m.Count
-		// }
-
 		if constants.RamLog[name] {
 			ctx.LogRamCount += m.Count
 		}
-
-		// if name == "Створка верх/низ" {
-		// 	ctx.LogStvCount += m.Count
-		// }
 
 		if constants.StvLog[name] {
 			ctx.LogStvCount += m.Count
 		}
 
-		// if name == "Соединитель /сл.60-сл.60/" {
-		// 	ctx.LogSoedPrice += m.Count
-		// 	//log.Printf("logSOED=%f", ctx.LogSoedPrice)
-		// }
-
 		if constants.SoedLog[name] {
 			ctx.LogSoedPrice += m.Count
 		}
 
-		// if name == "Притвор для ручки с защёлкой" {
-		// 	ctx.LogPritvorPrice += m.Count
-		// }
-
 		if constants.PritvorLog[name] {
 			ctx.LogPritvorPrice += m.Count
 		}
-
-		// if name == "Набор вставок" {
-		// 	ctx.LogKomplVst += m.Count
-		// }
 
 		if constants.NaborVstavLog[name] {
 			ctx.LogKomplVst += m.Count
@@ -390,7 +373,7 @@ func BuildContextLoggia(materials []*storage.KlaesMaterials, dopInfo []*storage.
 	return ctx
 }
 
-func BuildContext(materials []*storage.KlaesMaterials, dopInfo []*storage.DopInfoDemPrice, typeIzd string, itemCount int) (Context, error) {
+func BuildContext(materials []*model.KlaesMaterials, dopInfo []*model.DopInfoDemPrice, typeIzd string, itemCount int) (Context, error) {
 	switch typeIzd {
 	case "glyhar":
 		return BuildContextGlyhar(materials), nil
@@ -407,8 +390,8 @@ func BuildContext(materials []*storage.KlaesMaterials, dopInfo []*storage.DopInf
 	}
 }
 
-func ApplyRules(operations []storage.Operation, rules []storage.Rule, ctx Context, itemCount int) []storage.Operation {
-	result := make([]storage.Operation, len(operations))
+func ApplyRules(operations []model.Operation, rules []model.Rule, ctx Context, itemCount int) []model.Operation {
+	result := make([]model.Operation, len(operations))
 	copy(result, operations)
 
 	//log.Printf("Загружено правил: %d", len(rules))
@@ -524,6 +507,8 @@ func getCountMaterials(field string, ctx Context, itemCount int) float64 {
 		return ctx.LogSoedPrice
 	case "LogKomplVst":
 		return ctx.LogKomplVst
+	case "TagCountComplectCTNWin":
+		return ctx.TagCountComplectCTNWin
 		//if ctx.HasPetliRDRH {
 		//	return float64(itemCount)
 		//}
@@ -592,6 +577,8 @@ func fieldMatches(key string, expected interface{}, ctx Context) bool {
 		return compareFloatField(ctx.TagCountWin, expected)
 	case "PetliForNaveshCount":
 		return compareFloatField(ctx.PetliForNaveshCount, expected)
+	case "TagCountComplectCTNWin":
+		return compareFloatField(ctx.TagCountComplectCTNWin, expected)
 	//case "LogRamCount":
 	//	return compareFloatField(ctx.LogRamCount, expected)
 	//case "LogStvCount":

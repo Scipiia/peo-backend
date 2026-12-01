@@ -6,19 +6,19 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-sql-driver/mysql"
 )
 
-func (s *Storage) GetMosquitoOrderDetails(ctx context.Context, requestedID int64) (*storage.GetOrderDetails, error) {
+func (s *Storage) GetMosquitoOrderDetails(ctx context.Context, requestedID int64) (*model.GetOrderDetails, error) {
 	const op = "storage.mysql.GetMosquitoOrderDetails"
 
 	stmt := `SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position, ready_date
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 		WHERE id = ? AND type = 'mosquito' AND part_type = 'main'`
 
-	var item storage.GetOrderDetails
+	var item model.GetOrderDetails
 	err := s.db.QueryRowContext(ctx, stmt, requestedID).Scan(&item.ID, &item.OrderNum, &item.Name, &item.Count, &item.TotalTime, &item.CreatedAT, &item.Type, &item.PartType,
 		&item.ParentProductID, &item.ParentAssembly, &item.Status, &item.Position, &item.ReadyDate)
 
@@ -42,10 +42,10 @@ func (s *Storage) GetMosquitoOrderDetails(ctx context.Context, requestedID int64
 	}
 
 	err = s.db.QueryRowContext(ctx, `
-		SELECT id, order_num, name, count, total_time, created_at, type, 
+		SELECT id, order_num, name, count, total_time, created_at, type,
 		       part_type, parent_product_id, parent_assembly, status, position
-		FROM dem_product_instances_al 
-		WHERE order_num = ? AND type = 'mosquito' AND part_type = 'main' 
+		FROM dem_product_instances_al
+		WHERE order_num = ? AND type = 'mosquito' AND part_type = 'main'
 		ORDER BY id DESC LIMIT 1
 	`, orderNum).Scan(
 		&item.ID, &item.OrderNum, &item.Name, &item.Count, &item.TotalTime,
@@ -83,14 +83,14 @@ func (s *Storage) GetMosquitoOrderDetails(ctx context.Context, requestedID int64
 	return newItem, nil
 }
 
-func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, orderNum string) (*storage.GetOrderDetails, error) {
+func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, orderNum string) (*model.GetOrderDetails, error) {
 	const op = "storage.mysql.importMosquitoFromLegacy"
 
 	stmtOrder := `SELECT idorders, numorders, ordername, 'Москитная сетка', 'mosquito' as type, 'main' as part_type, 'in_production' as status, '' as template_code
 				FROM dem_orders
 				WHERE idorders = ? AND class_id = '4'`
 
-	var detail storage.GetOrderDetails
+	var detail model.GetOrderDetails
 
 	err := s.db.QueryRowContext(ctx, stmtOrder, legacyID).Scan(&detail.ID, &detail.OrderNum, &detail.Customer, &detail.Name, &detail.Type, &detail.PartType,
 		&detail.Status, &detail.TemplateCode)
@@ -124,6 +124,10 @@ func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, 
 		return nil, fmt.Errorf("%s: query type ms: %w", op, err)
 	}
 
+	if err = tRows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации", err)
+	}
+
 	defer tRows.Close()
 	for tRows.Next() {
 		var vid, cnt int
@@ -148,18 +152,18 @@ func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, 
 		typeIzd = "ms"
 	}
 
-	detail.Operations = make([]storage.NormOperation, 0)
+	detail.Operations = make([]model.NormOperation, 0)
 
 	stmtOps := `
-    SELECT 
+    SELECT
         d.name_mat,
         SUM(d.allowances) as total_value,
         SUM(d.kol_vo) as total_count
     FROM dem_orderdetails d
-    WHERE d.orderid = ? 
+    WHERE d.orderid = ?
       AND d.type_m_id = 30
     GROUP BY d.articul_mat, d.name_mat, d.messure
-    ORDER BY FIELD(d.name_mat, 
+    ORDER BY FIELD(d.name_mat,
         'Напиловка',
         'Сборка, опрессовка',
         'Сборка',
@@ -173,10 +177,14 @@ func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, 
 	if err != nil {
 		return nil, fmt.Errorf("%s: query operations: %w", op, err)
 	}
+
+	if err = opsRows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации", err)
+	}
 	defer opsRows.Close()
 
 	for opsRows.Next() {
-		var oper storage.NormOperation
+		var oper model.NormOperation
 		var rawHours float64
 		var name string
 
@@ -204,7 +212,7 @@ func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, 
 	detail.TotalTime = math.Round(totalTime*1000) / 1000
 
 	status := "in_production"
-	newItem := &storage.GetOrderDetails{
+	newItem := &model.GetOrderDetails{
 		OrderNum:     detail.OrderNum,
 		TemplateCode: detail.TemplateCode,
 		Name:         detail.Name,
@@ -229,7 +237,7 @@ func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, 
 
 	res, err := tx.ExecContext(ctx, `
         INSERT INTO dem_product_instances_al (
-            order_num, template_code, name, customer, count, total_time, 
+            order_num, template_code, name, customer, count, total_time,
             type, part_type, parent_assembly, status, position, sqr, type_izd, profile, systema
         ) VALUES (?, '0', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, '', '')
     `,
@@ -267,12 +275,12 @@ func (s *Storage) importMosquitoFromLegacy(ctx context.Context, legacyID int64, 
 	return newItem, nil
 }
 
-func (s *Storage) loadOperationsForProduct(ctx context.Context, productID int64) ([]storage.NormOperation, error) {
+func (s *Storage) loadOperationsForProduct(ctx context.Context, productID int64) ([]model.NormOperation, error) {
 	const op = "storage.mysql.loadOperationsForProduct"
 
-	stmtOps := `SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-                FROM dem_operation_values_al 
-                WHERE product_id = ? 
+	stmtOps := `SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+                FROM dem_operation_values_al
+                WHERE product_id = ?
                 ORDER BY sort_operation ASC, id ASC`
 
 	rowsOps, err := s.db.QueryContext(ctx, stmtOps, productID)
@@ -281,14 +289,14 @@ func (s *Storage) loadOperationsForProduct(ctx context.Context, productID int64)
 	}
 	defer rowsOps.Close()
 
-	var ops []storage.NormOperation
+	var ops []model.NormOperation
 
-	stmtExecOper := `SELECT employee_id, actual_minutes, actual_value 
-                     FROM dem_operation_executors_al 
+	stmtExecOper := `SELECT employee_id, actual_minutes, actual_value
+                     FROM dem_operation_executors_al
                      WHERE product_id = ? AND operation_name = ?`
 
 	for rowsOps.Next() {
-		var oper storage.NormOperation
+		var oper model.NormOperation
 		var opID int64
 		var sortOp int
 
@@ -301,14 +309,14 @@ func (s *Storage) loadOperationsForProduct(ctx context.Context, productID int64)
 		if err != nil {
 			slog.Warn("failed to query executors", "op", op, "err", err)
 			// Не прерываем весь процесс из-за одной операции без исполнителей
-			oper.AssignedWorkers = []storage.AssignedWorker{}
+			oper.AssignedWorkers = []model.AssignedWorker{}
 			ops = append(ops, oper)
 			continue
 		}
 
-		var workers []storage.AssignedWorker
+		var workers []model.AssignedWorker
 		for execRows.Next() {
-			var ex storage.AssignedWorker
+			var ex model.AssignedWorker
 			if err := execRows.Scan(&ex.EmployeeID, &ex.ActualMinutes, &ex.ActualValue); err != nil {
 				slog.Warn("failed to scan executor", "op", op, "err", err)
 				continue

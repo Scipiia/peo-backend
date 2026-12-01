@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"strconv"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/render"
 )
 
 type TemplateByCodeGetter interface {
-	GetTemplateByCode(ctx context.Context, code string) (*storage.Template, error)
+	GetTemplateByCode(ctx context.Context, code string) (*model.Template, error)
 }
 
 // GetTemplatesByCode возвращает шаблон операции
@@ -20,11 +20,11 @@ type TemplateByCodeGetter interface {
 // @Tags template
 // @Produce json
 // @Param code query string true "Код шаблона"
-// @Success 200 {object} storage.Template
+// @Success 200 {object} model.Template
 // @Failure 400 {string} string "Missing required query parameter 'code'"
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/template [get]
-func GetTemplatesByCode(log *slog.Logger, template TemplateByCodeGetter) http.HandlerFunc {
+func GetTemplatesByCode(log *slog.Logger, getter TemplateByCodeGetter) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.template.GetTemplatesByCode"
 
@@ -38,7 +38,7 @@ func GetTemplatesByCode(log *slog.Logger, template TemplateByCodeGetter) http.Ha
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 		defer cancel()
 
-		template, err := template.GetTemplateByCode(ctx, code)
+		template, err := getter.GetTemplateByCode(ctx, code)
 		if err != nil {
 			log.With(slog.String("op", op), slog.String("code", code), slog.String("error", err.Error())).Error("Failed to fetch template")
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
@@ -50,14 +50,14 @@ func GetTemplatesByCode(log *slog.Logger, template TemplateByCodeGetter) http.Ha
 }
 
 type AllTemplatesGetter interface {
-	GetAllTemplates(ctx context.Context) ([]*storage.Template, error)
+	GetAllTemplates(ctx context.Context) ([]*model.Template, error)
 }
 
 // GetAllTemplates возвращает все шаблоны операции
 // @Summary Получить все json шаблоны операции
 // @Tags template
 // @Produce json
-// @Success 200 {array} storage.Template
+// @Success 200 {array} model.Template
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/all_templates [get]
 func GetAllTemplates(log *slog.Logger, template AllTemplatesGetter) http.HandlerFunc {
@@ -79,7 +79,7 @@ func GetAllTemplates(log *slog.Logger, template AllTemplatesGetter) http.Handler
 }
 
 type TemplateByCodeAdminGetter interface {
-	GetTemplateByCodeAdmin(ctx context.Context, id int64) (*storage.Template, error)
+	GetTemplateByCodeAdmin(ctx context.Context, id int64) (*model.Template, error)
 }
 
 // GetTemplatesByCodeAdmin возвращает шаблон операции для админки
@@ -87,7 +87,7 @@ type TemplateByCodeAdminGetter interface {
 // @Tags admin
 // @Produce json
 // @Param id query int true "ID шаблона"
-// @Success 200 {object} storage.Template
+// @Success 200 {object} model.Template
 // @Failure 400 {string} string "Missing or invalid query parameter 'id'"
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/admin/template [get]
@@ -118,14 +118,14 @@ func GetTemplatesByCodeAdmin(log *slog.Logger, template TemplateByCodeAdminGette
 }
 
 type AllTemplatesAdminGetter interface {
-	GetAllTemplatesAdmin(ctx context.Context) ([]*storage.Template, error)
+	GetAllTemplatesAdmin(ctx context.Context) ([]*model.Template, error)
 }
 
 // GetAllTemplates возвращает все шаблоны операции для админки
 // @Summary Получить все json шаблоны операции
 // @Tags admin
 // @Produce json
-// @Success 200 {array} storage.Template
+// @Success 200 {array} model.Template
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/admin/all_templates [get]
 func GetAllTemplatesAdmin(log *slog.Logger, template AllTemplatesAdminGetter) http.HandlerFunc {

@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -22,7 +22,7 @@ type MockEmployeesProvider struct {
 	mock.Mock
 }
 
-func (m *MockEmployeesProvider) CreateEmployeeAdmin(ctx context.Context, input storage.CreateEmployeeInput) error {
+func (m *MockEmployeesProvider) CreateEmployeeAdmin(ctx context.Context, input model.CreateEmployeeInput) error {
 	args := m.Called(ctx, input)
 
 	return args.Error(0)
@@ -30,7 +30,7 @@ func (m *MockEmployeesProvider) CreateEmployeeAdmin(ctx context.Context, input s
 
 func TestSaveEmployerAdmin_OK(t *testing.T) {
 
-	input := storage.CreateEmployeeInput{
+	input := model.CreateEmployeeInput{
 		Name:    "Ivanov",
 		TeamIDs: []int{1, 2},
 	}
@@ -78,7 +78,7 @@ func TestSaveEmployerAdmin_InvalidJSON(t *testing.T) {
 
 func TestSaveEmployerAdmin_InternalError(t *testing.T) {
 
-	input := storage.CreateEmployeeInput{
+	input := model.CreateEmployeeInput{
 		Name:    "Ivanov",
 		TeamIDs: []int{1, 2},
 	}

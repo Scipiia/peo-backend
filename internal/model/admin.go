@@ -1,4 +1,4 @@
-package storage
+package model
 
 type CoefficientPEOAdmin struct {
 	ID          int64   `json:"id"`

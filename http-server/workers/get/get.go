@@ -5,13 +5,13 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/render"
 )
 
 type WorkersGetter interface {
-	GetAllWorkers(ctx context.Context, typeIzd string) ([]storage.GetWorkers, error)
+	GetAllWorkers(ctx context.Context, typeIzd string) ([]model.GetWorkers, error)
 }
 
 // GetWorkers возвращает всех сотрудников цеха
@@ -19,7 +19,7 @@ type WorkersGetter interface {
 // @Tags workers
 // @Produce json
 // @Param type query string true "Бригада сотрудников"
-// @Success 200 {array} storage.GetWorkers
+// @Success 200 {array} model.GetWorkers
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/workers/all [get]
 func GetWorkers(log *slog.Logger, worker WorkersGetter) http.HandlerFunc {

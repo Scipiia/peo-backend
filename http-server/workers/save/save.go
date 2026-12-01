@@ -7,19 +7,19 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/render"
 )
 
 type ResultWorkersGetter interface {
-	SaveOperationWorkers(ctx context.Context, req storage.SaveWorkers) error
+	SaveOperationWorkers(ctx context.Context, req model.SaveWorkers) error
 }
 
 type SaveWorkersResponse struct {
-	Status  string                     `json:"status"`
-	Saved   int                        `json:"saved"`
-	Details []storage.OperationWorkers `json:"details"` // подставьте реальный тип элемента req.Assignments
+	Status  string                   `json:"status"`
+	Saved   int                      `json:"saved"`
+	Details []model.OperationWorkers `json:"details"` // подставьте реальный тип элемента req.Assignments
 }
 
 // SaveWorkersOperation назначение и сохранение сотрудников на операции
@@ -27,7 +27,7 @@ type SaveWorkersResponse struct {
 // @Tags workers
 // @Accept json
 // @Produce json
-// @Param request body storage.SaveWorkers true "Данные об операциях и сотрудниках"
+// @Param request body model.SaveWorkers true "Данные об операциях и сотрудниках"
 // @Success 200 {object} SaveWorkersResponse
 // @Failure 400 {string} string "Bad request: invalid JSON / No assignments provided / Assignment N: <field> is required"
 // @Failure 500 {string} string "Internal server error"
@@ -36,7 +36,7 @@ func SaveWorkersOperation(log *slog.Logger, result ResultWorkersGetter) http.Han
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.executor.SaveWorkersOperation"
 
-		var req storage.SaveWorkers
+		var req model.SaveWorkers
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			log.Error("Invalid JSON", slog.String("op", op), slog.String("error", err.Error()))
 			http.Error(w, "Bad request: invalid JSON", http.StatusBadRequest)

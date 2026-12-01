@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -23,14 +23,14 @@ type MockResultWorkersGetter struct {
 	mock.Mock
 }
 
-func (m *MockResultWorkersGetter) SaveOperationWorkers(ctx context.Context, req storage.SaveWorkers) error {
+func (m *MockResultWorkersGetter) SaveOperationWorkers(ctx context.Context, req model.SaveWorkers) error {
 	return m.Mock.Called(ctx, req).Error(0)
 }
 
 func TestSaveWorkersOperation(t *testing.T) {
 	tests := []struct {
 		name         string
-		body         storage.SaveWorkers
+		body         model.SaveWorkers
 		mockError    error
 		wantStatus   int
 		invalidJSON  bool
@@ -40,9 +40,9 @@ func TestSaveWorkersOperation(t *testing.T) {
 	}{
 		{
 			name: "OK",
-			body: storage.SaveWorkers{
+			body: model.SaveWorkers{
 				UpdateStatus: "assigned",
-				Assignments: []storage.OperationWorkers{
+				Assignments: []model.OperationWorkers{
 					{
 						ProductID:     1,
 						OperationName: "Резка",
@@ -57,9 +57,9 @@ func TestSaveWorkersOperation(t *testing.T) {
 		},
 		{
 			name: "Invalid json",
-			body: storage.SaveWorkers{
+			body: model.SaveWorkers{
 				UpdateStatus: "assigned",
-				Assignments: []storage.OperationWorkers{
+				Assignments: []model.OperationWorkers{
 					{
 						ProductID:     1,
 						OperationName: "Резка",
@@ -74,7 +74,7 @@ func TestSaveWorkersOperation(t *testing.T) {
 		},
 		{
 			name:         "empty assignments",
-			body:         storage.SaveWorkers{},
+			body:         model.SaveWorkers{},
 			wantStatus:   http.StatusBadRequest,
 			invalidJSON:  false,
 			needMock:     false,
@@ -82,8 +82,8 @@ func TestSaveWorkersOperation(t *testing.T) {
 		},
 		{
 			name: "Missing peoduct ID",
-			body: storage.SaveWorkers{
-				Assignments: []storage.OperationWorkers{
+			body: model.SaveWorkers{
+				Assignments: []model.OperationWorkers{
 					{
 						EmployeeID:    2,
 						OperationName: "Резка",
@@ -96,8 +96,8 @@ func TestSaveWorkersOperation(t *testing.T) {
 		},
 		{
 			name: "Missing employee ID",
-			body: storage.SaveWorkers{
-				Assignments: []storage.OperationWorkers{
+			body: model.SaveWorkers{
+				Assignments: []model.OperationWorkers{
 					{
 						ProductID:     1,
 						EmployeeID:    0,
@@ -111,8 +111,8 @@ func TestSaveWorkersOperation(t *testing.T) {
 		},
 		{
 			name: "Missing operation name",
-			body: storage.SaveWorkers{
-				Assignments: []storage.OperationWorkers{
+			body: model.SaveWorkers{
+				Assignments: []model.OperationWorkers{
 					{
 						ProductID:     1,
 						EmployeeID:    2,
@@ -126,9 +126,9 @@ func TestSaveWorkersOperation(t *testing.T) {
 		},
 		{
 			name: "service error",
-			body: storage.SaveWorkers{
+			body: model.SaveWorkers{
 				UpdateStatus: "assigned",
-				Assignments: []storage.OperationWorkers{
+				Assignments: []model.OperationWorkers{
 					{
 						ProductID:     1,
 						EmployeeID:    2,

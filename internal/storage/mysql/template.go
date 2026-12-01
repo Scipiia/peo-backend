@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-sql-driver/mysql"
 )
 
-func (s *Storage) GetTemplateByCode(ctx context.Context, code string) (*storage.Template, error) {
+func (s *Storage) GetTemplateByCode(ctx context.Context, code string) (*model.Template, error) {
 	const op = "storage.mysql.sql.GetFormByCode"
 
 	query := `
@@ -20,7 +20,7 @@ func (s *Storage) GetTemplateByCode(ctx context.Context, code string) (*storage.
 		WHERE code = ? AND is_active = TRUE
 	`
 
-	template := &storage.Template{}
+	template := &model.Template{}
 
 	var operationsJSON string
 	var rulesJSON string
@@ -55,7 +55,7 @@ func (s *Storage) GetTemplateByCode(ctx context.Context, code string) (*storage.
 	return template, nil
 }
 
-func (s *Storage) GetAllTemplates(ctx context.Context) ([]*storage.Template, error) {
+func (s *Storage) GetAllTemplates(ctx context.Context) ([]*model.Template, error) {
 	const op = "storage.mysql.sql.GetAllForms"
 
 	stmt := "SELECT id, code, name, category, systema, izd, profile FROM dem_templates_al WHERE is_active = TRUE"
@@ -66,10 +66,10 @@ func (s *Storage) GetAllTemplates(ctx context.Context) ([]*storage.Template, err
 	}
 	defer rows.Close()
 
-	var templates []*storage.Template
+	var templates []*model.Template
 
 	for rows.Next() {
-		template := &storage.Template{}
+		template := &model.Template{}
 
 		err := rows.Scan(&template.ID, &template.Code, &template.Name, &template.Category, &template.Systema, &template.TypeIzd, &template.Profile)
 		if err != nil {
@@ -86,7 +86,55 @@ func (s *Storage) GetAllTemplates(ctx context.Context) ([]*storage.Template, err
 	return templates, nil
 }
 
-func (s *Storage) GetTemplateByCodeAdmin(ctx context.Context, id int64) (*storage.Template, error) {
+func (s *Storage) GetAllTemplatesForCache(ctx context.Context) ([]*model.Template, error) {
+	const op = "storage.mysql.GetAllTemplatesForCache"
+
+	//stmt := "SELECT id, code, name, category, systema, izd, profile FROM dem_templates_al WHERE is_active = TRUE"
+	stmt := `
+		SELECT id, code, name, category, operations, systema, izd, profile, rules
+		FROM dem_templates_al 
+		WHERE is_active = TRUE
+		`
+
+	rows, err := s.db.QueryContext(ctx, stmt)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var templates []*model.Template
+
+	for rows.Next() {
+		template := &model.Template{}
+
+		var operationsJSON string
+		var rulesJSON string
+
+		err := rows.Scan(&template.ID, &template.Code, &template.Name, &template.Category, &operationsJSON,
+			&template.Systema, &template.TypeIzd, &template.Profile, &rulesJSON)
+		if err != nil {
+			return nil, fmt.Errorf("%s: ошибка сканирования строки: %w", op, err)
+		}
+
+		if err := json.Unmarshal([]byte(operationsJSON), &template.Operations); err != nil {
+			return nil, fmt.Errorf("%s: ошибка парсинга operations: %w", op, err)
+		}
+
+		if err := json.Unmarshal([]byte(rulesJSON), &template.Rules); err != nil {
+			return nil, fmt.Errorf("%s: ошибка парсинга rules: %w", op, err)
+		}
+
+		templates = append(templates, template)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации: %w", op, err)
+	}
+
+	return templates, nil
+}
+
+func (s *Storage) GetTemplateByCodeAdmin(ctx context.Context, id int64) (*model.Template, error) {
 	const op = "storage.mysql.sql.GetTemplateByCodeAdmin"
 
 	query := `
@@ -95,7 +143,7 @@ func (s *Storage) GetTemplateByCodeAdmin(ctx context.Context, id int64) (*storag
 		WHERE id = ?
 	`
 
-	template := &storage.Template{}
+	template := &model.Template{}
 
 	// Сканируем JSON как строку
 	var operationsJSON string
@@ -133,7 +181,7 @@ func (s *Storage) GetTemplateByCodeAdmin(ctx context.Context, id int64) (*storag
 	return template, nil
 }
 
-func (s *Storage) GetAllTemplatesAdmin(ctx context.Context) ([]*storage.Template, error) {
+func (s *Storage) GetAllTemplatesAdmin(ctx context.Context) ([]*model.Template, error) {
 	const op = "storage.mysql.sql.GetAllTemplatesAdmin"
 
 	stmt := "SELECT id, code, name, category, systema, izd, profile, is_active FROM dem_templates_al"
@@ -144,10 +192,10 @@ func (s *Storage) GetAllTemplatesAdmin(ctx context.Context) ([]*storage.Template
 	}
 	defer rows.Close()
 
-	var templates []*storage.Template
+	var templates []*model.Template
 
 	for rows.Next() {
-		template := &storage.Template{}
+		template := &model.Template{}
 
 		err := rows.Scan(&template.ID, &template.Code, &template.Name, &template.Category, &template.Systema, &template.TypeIzd, &template.Profile, &template.IsActive)
 		if err != nil {
@@ -164,7 +212,7 @@ func (s *Storage) GetAllTemplatesAdmin(ctx context.Context) ([]*storage.Template
 	return templates, nil
 }
 
-func (s *Storage) UpdateTemplateAdmin(ctx context.Context, id int, update storage.TemplateAdmin) error {
+func (s *Storage) UpdateTemplateAdmin(ctx context.Context, id int, update model.TemplateAdmin) error {
 	const op = "storage.mysql.TemplateAdmin"
 
 	stmt := `UPDATE dem_templates_al SET code=?, category=?, is_active=?, name=?, profile=?, systema=?, izd=?, operations=?, head_name=? WHERE id=?`
@@ -178,7 +226,7 @@ func (s *Storage) UpdateTemplateAdmin(ctx context.Context, id int, update storag
 	return nil
 }
 
-func (s *Storage) CreateTemplateAdmin(ctx context.Context, res storage.TemplateAdmin) error {
+func (s *Storage) CreateTemplateAdmin(ctx context.Context, res model.TemplateAdmin) error {
 	const op = "storage.mysql.CreateTemplateAdmin"
 
 	stmt := `INSERT INTO dem_templates_al (code, name, category, operations, is_active, systema, 

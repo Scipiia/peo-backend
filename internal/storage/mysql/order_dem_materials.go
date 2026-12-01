@@ -3,10 +3,10 @@ package mysql
 import (
 	"context"
 	"fmt"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 )
 
-func (s *Storage) GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*storage.KlaesMaterials, error) {
+func (s *Storage) GetOrderMaterials(ctx context.Context, orderNum string, pos int) ([]*model.KlaesMaterials, error) {
 	const op = "storage.order-dem-materials.GetOrderMaterials.sql"
 
 	stmtOrderID := `SELECT idorders FROM dem_orders WHERE numorders = ? AND class_id = ?`
@@ -29,7 +29,7 @@ func (s *Storage) GetOrderMaterials(ctx context.Context, orderNum string, pos in
             	'Рама нижняя', 'Створка оконная усиленная', 'Створка верх/низ', 'Ригель облег. двухпол. КП40', 'Соединитель /сл.60-сл.60/', 'Набор вставок',
             	'Петля Фурал дверная 3-част. с подшипником', 'Створка', 'Притвор для ручки с защёлкой', 'Стойка ригель. глухарей', 'Стойка-импост 64мм',
     			'03524590N Фурнитурная тяга', 'Многозапорный замок Fuhr D30 с управлением от ключа', 'Многозапорный замок KFV AS2300 с управлением от ключа',
-            	'Створка оконная прямоугольная')`
+            	'Створка оконная прямоугольная', "Поворотно-откидной комплект")`
 
 	rows, err := s.db.QueryContext(ctx, stmt, id, pos)
 	if err != nil {
@@ -38,10 +38,10 @@ func (s *Storage) GetOrderMaterials(ctx context.Context, orderNum string, pos in
 
 	defer rows.Close()
 
-	var materials []*storage.KlaesMaterials
+	var materials []*model.KlaesMaterials
 
 	for rows.Next() {
-		var material storage.KlaesMaterials
+		var material model.KlaesMaterials
 
 		err = rows.Scan(&material.OrderID, &material.ArticulMat, &material.NameMat, &material.Width, &material.Height, &material.Count, &material.Pole, &material.Position)
 		if err != nil {
@@ -59,7 +59,7 @@ func (s *Storage) GetOrderMaterials(ctx context.Context, orderNum string, pos in
 }
 
 // TODO добавить в параметры позицию для более точного поиска материалов
-func (s *Storage) GetDopInfoFromDemPrice(ctx context.Context, orderNum string) ([]*storage.DopInfoDemPrice, error) {
+func (s *Storage) GetDopInfoFromDemPrice(ctx context.Context, orderNum string) ([]*model.DopInfoDemPrice, error) {
 	const op = "storage.order-dem-materials.GetDopInfoFromDemPrice.sql"
 
 	stmt := `SELECT name_position, vendor, pos_k, kol_vo FROM dem_price WHERE numorders LIKE ?`
@@ -71,10 +71,10 @@ func (s *Storage) GetDopInfoFromDemPrice(ctx context.Context, orderNum string) (
 
 	defer rows.Close()
 
-	var prices []*storage.DopInfoDemPrice
+	var prices []*model.DopInfoDemPrice
 
 	for rows.Next() {
-		var price storage.DopInfoDemPrice
+		var price model.DopInfoDemPrice
 
 		err := rows.Scan(&price.NamePosition, &price.ArticulMat, &price.Position, &price.Count)
 		if err != nil {

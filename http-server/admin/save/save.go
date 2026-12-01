@@ -6,13 +6,13 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/render"
 )
 
 type EmployeesProvider interface {
-	CreateEmployeeAdmin(ctx context.Context, input storage.CreateEmployeeInput) error
+	CreateEmployeeAdmin(ctx context.Context, input model.CreateEmployeeInput) error
 }
 
 // SaveTemplateAdmin создание и сохранение нового шаблона операции
@@ -20,7 +20,7 @@ type EmployeesProvider interface {
 // @Tags admin
 // @Accept json
 // @Produce json
-// @Param request body storage.CreateEmployeeInput true "Данные нового сотрудника"
+// @Param request body model.CreateEmployeeInput true "Данные нового сотрудника"
 // @Success 204
 // @Failure 400 {string} string "ошибка парсинга JSON"
 // @Failure 500 {string} string "Internal server error"
@@ -29,7 +29,7 @@ func SaveEmployerAdmin(log *slog.Logger, emp EmployeesProvider) http.HandlerFunc
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.template.SaveEmployerAdmin"
 
-		var employer storage.CreateEmployeeInput
+		var employer model.CreateEmployeeInput
 
 		err := json.NewDecoder(r.Body).Decode(&employer)
 		if err != nil {

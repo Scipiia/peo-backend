@@ -9,7 +9,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"vue-golang/internal/storage"
+
+	"vue-golang/internal/model"
 	"vue-golang/internal/storage/mysql"
 
 	"github.com/go-chi/chi/v5"
@@ -22,14 +23,14 @@ type MockOrderGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrderGetter) GetNormOrder(ctx context.Context, id int64) (*storage.GetOrderDetails, error) {
+func (m *MockOrderGetter) GetNormOrder(ctx context.Context, id int64) (*model.GetOrderDetails, error) {
 	args := m.Called(ctx, id)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).(*storage.GetOrderDetails), args.Error(1)
+	return args.Get(0).(*model.GetOrderDetails), args.Error(1)
 }
 
 func TestGetNormOrder(t *testing.T) {
@@ -37,7 +38,7 @@ func TestGetNormOrder(t *testing.T) {
 		name       string
 		id         string
 		orderID    int64
-		mockResult *storage.GetOrderDetails
+		mockResult *model.GetOrderDetails
 		mockError  error
 		wantStatus int
 		wantBody   string
@@ -46,7 +47,7 @@ func TestGetNormOrder(t *testing.T) {
 			name:       "OK",
 			id:         "10",
 			orderID:    10,
-			mockResult: &storage.GetOrderDetails{ID: 10},
+			mockResult: &model.GetOrderDetails{ID: 10},
 			mockError:  nil,
 			wantStatus: http.StatusOK,
 		},
@@ -101,14 +102,14 @@ type MockOrderByOrderNumGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrderByOrderNumGetter) GetNormOrdersByOrderNum(ctx context.Context, orderNum string, position int) ([]*storage.GetOrderDetails, error) {
+func (m *MockOrderByOrderNumGetter) GetNormOrdersByOrderNum(ctx context.Context, orderNum string, position int) ([]*model.GetOrderDetails, error) {
 	args := m.Called(ctx, orderNum, position)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.GetOrderDetails), args.Error(1)
+	return args.Get(0).([]*model.GetOrderDetails), args.Error(1)
 }
 
 func TestGetNormOrdersOrderNum(t *testing.T) {
@@ -116,7 +117,7 @@ func TestGetNormOrdersOrderNum(t *testing.T) {
 		name       string
 		orderNum   string
 		position   string
-		mockResult []*storage.GetOrderDetails
+		mockResult []*model.GetOrderDetails
 		mockError  error
 		wantStatus int
 	}{
@@ -124,7 +125,7 @@ func TestGetNormOrdersOrderNum(t *testing.T) {
 			name:       "OK",
 			orderNum:   "123",
 			position:   "1",
-			mockResult: []*storage.GetOrderDetails{{ID: 1}, {ID: 2}},
+			mockResult: []*model.GetOrderDetails{{ID: 1}, {ID: 2}},
 			wantStatus: http.StatusOK,
 		},
 		{
@@ -155,7 +156,7 @@ func TestGetNormOrdersOrderNum(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, w.Code)
 
 			if tt.mockResult != nil {
-				var response []*storage.GetOrderDetails
+				var response []*model.GetOrderDetails
 
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 
@@ -173,14 +174,14 @@ type MockOrdersGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrdersGetter) GetNormOrders(ctx context.Context, orderNum, orderType string) ([]storage.GetOrderDetails, error) {
+func (m *MockOrdersGetter) GetNormOrders(ctx context.Context, orderNum, orderType string) ([]model.GetOrderDetails, error) {
 	args := m.Called(ctx, orderNum, orderType)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]storage.GetOrderDetails), args.Error(1)
+	return args.Get(0).([]model.GetOrderDetails), args.Error(1)
 }
 
 func TestGetNormOrders(t *testing.T) {
@@ -188,7 +189,7 @@ func TestGetNormOrders(t *testing.T) {
 		name       string
 		orderNum   string
 		orderType  string
-		mockResult []storage.GetOrderDetails
+		mockResult []model.GetOrderDetails
 		mockError  error
 		wantStatus int
 	}{
@@ -196,7 +197,7 @@ func TestGetNormOrders(t *testing.T) {
 			name:       "OK",
 			orderNum:   "123",
 			orderType:  "window",
-			mockResult: []storage.GetOrderDetails{{ID: 1}, {ID: 2}},
+			mockResult: []model.GetOrderDetails{{ID: 1}, {ID: 2}},
 			wantStatus: http.StatusOK,
 		},
 		{
@@ -227,7 +228,7 @@ func TestGetNormOrders(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, w.Code)
 
 			if tt.mockResult != nil {
-				var response []storage.GetOrderDetails
+				var response []model.GetOrderDetails
 
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 
@@ -245,34 +246,34 @@ type MockOrderDoubleGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrderDoubleGetter) GetNormOrderIdSub(ctx context.Context, id int64) ([]*storage.GetOrderDetails, error) {
+func (m *MockOrderDoubleGetter) GetNormOrderIdSub(ctx context.Context, id int64) ([]*model.GetOrderDetails, error) {
 	args := m.Called(ctx, id)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]*storage.GetOrderDetails), args.Error(1)
+	return args.Get(0).([]*model.GetOrderDetails), args.Error(1)
 }
 
-func (m *MockOrderDoubleGetter) GetMosquitoOrderDetails(ctx context.Context, requestedID int64) (*storage.GetOrderDetails, error) {
+func (m *MockOrderDoubleGetter) GetMosquitoOrderDetails(ctx context.Context, requestedID int64) (*model.GetOrderDetails, error) {
 	args := m.Called(ctx, requestedID)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).(*storage.GetOrderDetails), args.Error(1)
+	return args.Get(0).(*model.GetOrderDetails), args.Error(1)
 }
 
-func (m *MockOrderDoubleGetter) GetGutterOrderDetails(ctx context.Context, requestedID int64) (*storage.GetOrderDetails, error) {
+func (m *MockOrderDoubleGetter) GetGutterOrderDetails(ctx context.Context, requestedID int64) (*model.GetOrderDetails, error) {
 	args := m.Called(ctx, requestedID)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).(*storage.GetOrderDetails), args.Error(1)
+	return args.Get(0).(*model.GetOrderDetails), args.Error(1)
 }
 
 func TestDoubleReportOrder(t *testing.T) {
@@ -281,9 +282,9 @@ func TestDoubleReportOrder(t *testing.T) {
 		id             string
 		orderID        int64
 		source         string
-		subResult      []*storage.GetOrderDetails
-		mosquitoResult *storage.GetOrderDetails
-		gutterResult   *storage.GetOrderDetails
+		subResult      []*model.GetOrderDetails
+		mosquitoResult *model.GetOrderDetails
+		gutterResult   *model.GetOrderDetails
 
 		subErr      error
 		mosquitoErr error
@@ -296,7 +297,7 @@ func TestDoubleReportOrder(t *testing.T) {
 			id:         "10",
 			orderID:    10,
 			source:     "window",
-			subResult:  []*storage.GetOrderDetails{{ID: 1}, {ID: 2}},
+			subResult:  []*model.GetOrderDetails{{ID: 1}, {ID: 2}},
 			wantStatus: http.StatusOK,
 		},
 		{
@@ -304,7 +305,7 @@ func TestDoubleReportOrder(t *testing.T) {
 			id:             "10",
 			orderID:        10,
 			source:         "mosquito",
-			mosquitoResult: &storage.GetOrderDetails{ID: 1},
+			mosquitoResult: &model.GetOrderDetails{ID: 1},
 			wantStatus:     http.StatusOK,
 		},
 		{
@@ -312,7 +313,7 @@ func TestDoubleReportOrder(t *testing.T) {
 			id:           "10",
 			orderID:      10,
 			source:       "vodootliv",
-			gutterResult: &storage.GetOrderDetails{ID: 4},
+			gutterResult: &model.GetOrderDetails{ID: 4},
 			wantStatus:   http.StatusOK,
 		},
 		{
@@ -394,21 +395,21 @@ type MockOrderFinalGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrderFinalGetter) GetSimpleOrderReport(ctx context.Context, orderNum string) (*storage.OrderFinalReport, error) {
+func (m *MockOrderFinalGetter) GetSimpleOrderReport(ctx context.Context, orderNum string) (*model.OrderFinalReport, error) {
 	args := m.Called(ctx, orderNum)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).(*storage.OrderFinalReport), args.Error(1)
+	return args.Get(0).(*model.OrderFinalReport), args.Error(1)
 }
 
 func TestFinalReportNormOrder(t *testing.T) {
 	tests := []struct {
 		name       string
 		orderNum   string
-		result     *storage.OrderFinalReport
+		result     *model.OrderFinalReport
 		wantStatus int
 		mockError  error
 		checkJSON  bool
@@ -416,7 +417,7 @@ func TestFinalReportNormOrder(t *testing.T) {
 		{
 			name:       "OK",
 			orderNum:   "Q6-777",
-			result:     &storage.OrderFinalReport{OrderNum: "Q6-777"},
+			result:     &model.OrderFinalReport{OrderNum: "Q6-777"},
 			wantStatus: http.StatusOK,
 			mockError:  nil,
 			checkJSON:  true,
@@ -448,7 +449,7 @@ func TestFinalReportNormOrder(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, w.Code)
 
 			if tt.checkJSON {
-				var response storage.OrderFinalReport
+				var response model.OrderFinalReport
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				assert.NoError(t, err)
 				assert.Equal(t, tt.result.OrderNum, response.OrderNum)
@@ -462,14 +463,14 @@ type MockOrdersPEOGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrdersPEOGetter) GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]storage.PEOProduct, []storage.GetWorkers, error) {
+func (m *MockOrdersPEOGetter) GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]model.PEOProduct, []model.GetWorkers, error) {
 	args := m.Called(ctx, filter)
 
 	if args.Get(0) == nil {
 		return nil, nil, args.Error(2)
 	}
 
-	return args.Get(0).([]storage.PEOProduct), args.Get(1).([]storage.GetWorkers), args.Error(2)
+	return args.Get(0).([]model.PEOProduct), args.Get(1).([]model.GetWorkers), args.Error(2)
 }
 
 func TestFinalReportNormOrders(t *testing.T) {
@@ -480,8 +481,8 @@ func TestFinalReportNormOrders(t *testing.T) {
 		expectedOrderNum string
 		expectedType     []string
 
-		products  []storage.PEOProduct
-		employees []storage.GetWorkers
+		products  []model.PEOProduct
+		employees []model.GetWorkers
 		mockError error
 
 		wantStatus   int
@@ -494,8 +495,8 @@ func TestFinalReportNormOrders(t *testing.T) {
 			query:            "?order_num=Q6-777&type=window&type=door",
 			expectedOrderNum: "Q6-777",
 			expectedType:     []string{"window", "door"},
-			products:         []storage.PEOProduct{{}},
-			employees:        []storage.GetWorkers{{}},
+			products:         []model.PEOProduct{{}},
+			employees:        []model.GetWorkers{{}},
 			wantStatus:       http.StatusOK,
 			needMock:         true,
 			checkJSON:        true,
@@ -585,14 +586,14 @@ type MockOrderNashelGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrderNashelGetter) GetNashchelnikRawData(ctx context.Context, legacyID int64) (*storage.NashchelnikRawData, error) {
+func (m *MockOrderNashelGetter) GetNashchelnikRawData(ctx context.Context, legacyID int64) (*model.NashchelnikRawData, error) {
 	args := m.Called(ctx, legacyID)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).(*storage.NashchelnikRawData), args.Error(1)
+	return args.Get(0).(*model.NashchelnikRawData), args.Error(1)
 }
 
 func TestGetNashchelnikRawHandler(t *testing.T) {
@@ -601,7 +602,7 @@ func TestGetNashchelnikRawHandler(t *testing.T) {
 		id      string
 		orderId int64
 
-		result *storage.NashchelnikRawData
+		result *model.NashchelnikRawData
 
 		expectedBody string
 		mockError    error
@@ -613,7 +614,7 @@ func TestGetNashchelnikRawHandler(t *testing.T) {
 			name:    "OK",
 			id:      "1",
 			orderId: 1,
-			result: &storage.NashchelnikRawData{
+			result: &model.NashchelnikRawData{
 				OrderNum: "Q6-777",
 			},
 			wantStatus: http.StatusOK,
@@ -651,7 +652,7 @@ func TestGetNashchelnikRawHandler(t *testing.T) {
 			}
 
 			if tt.checkJSON {
-				var response storage.NashchelnikRawData
+				var response model.NashchelnikRawData
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				assert.NoError(t, err)
 				assert.Equal(t, tt.result.OrderNum, response.OrderNum)
@@ -668,14 +669,14 @@ type MockOrderVitrageGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrderVitrageGetter) GetNormOrderVitrage(ctx context.Context, id int64) ([]storage.GetWorkersVitrage, error) {
+func (m *MockOrderVitrageGetter) GetNormOrderVitrage(ctx context.Context, id int64) ([]model.GetWorkersVitrage, error) {
 	args := m.Called(ctx, id)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]storage.GetWorkersVitrage), args.Error(1)
+	return args.Get(0).([]model.GetWorkersVitrage), args.Error(1)
 }
 
 func TestGetVitrageAssignments(t *testing.T) {
@@ -684,7 +685,7 @@ func TestGetVitrageAssignments(t *testing.T) {
 		id      string
 		orderId int64
 
-		result []storage.GetWorkersVitrage
+		result []model.GetWorkersVitrage
 
 		expectedBody string
 		mockError    error
@@ -696,7 +697,7 @@ func TestGetVitrageAssignments(t *testing.T) {
 			name:       "OK",
 			id:         "1",
 			orderId:    1,
-			result:     []storage.GetWorkersVitrage{{ID: 1}},
+			result:     []model.GetWorkersVitrage{{ID: 1}},
 			wantStatus: http.StatusOK,
 			checkJSON:  true,
 			needMock:   true,
@@ -743,7 +744,7 @@ func TestGetVitrageAssignments(t *testing.T) {
 			}
 
 			if tt.checkJSON {
-				var response []storage.GetWorkersVitrage
+				var response []model.GetWorkersVitrage
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				assert.Equal(t, tt.result, response)

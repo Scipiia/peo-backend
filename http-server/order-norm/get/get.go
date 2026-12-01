@@ -7,7 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"vue-golang/internal/storage"
+
+	"vue-golang/internal/model"
 	"vue-golang/internal/storage/mysql"
 
 	"github.com/go-chi/chi/v5"
@@ -15,7 +16,7 @@ import (
 )
 
 type OrderGetter interface {
-	GetNormOrder(ctx context.Context, id int64) (*storage.GetOrderDetails, error)
+	GetNormOrder(ctx context.Context, id int64) (*model.GetOrderDetails, error)
 }
 
 // GetNormOrder возвращает нормированный заказ по ID
@@ -23,7 +24,7 @@ type OrderGetter interface {
 // @Tags norm-orders
 // @Produce json
 // @Param id path int true "ID нормированного заказа"
-// @Success 200 {object} storage.GetOrderDetails
+// @Success 200 {object} model.GetOrderDetails
 // @Failure 400 {string} string "Invalid ID"
 // @Failure 404 {string} string "Нормировка не найдена"
 // @Failure 500 {string} string "Внутренняя ошибка"
@@ -60,7 +61,7 @@ func GetNormOrder(log *slog.Logger, result OrderGetter) http.HandlerFunc {
 }
 
 type OrderByOrderNumGetter interface {
-	GetNormOrdersByOrderNum(ctx context.Context, orderNum string, position int) ([]*storage.GetOrderDetails, error)
+	GetNormOrdersByOrderNum(ctx context.Context, orderNum string, position int) ([]*model.GetOrderDetails, error)
 }
 
 // GetNormOrdersOrderNum возвращает нормированные заказы по номеру заказа
@@ -69,7 +70,7 @@ type OrderByOrderNumGetter interface {
 // @Produce json
 // @Param order_num query string true "номер нормированного заказа"
 // @Param position query int true "позиция нормированного заказа"
-// @Success 200 {array} storage.GetOrderDetails
+// @Success 200 {array} model.GetOrderDetails
 // @Failure 400 {string} string "Invalid position"
 // @Failure 500 {string} string "Внутренняя ошибка"
 // @Router /api/orders/order-norm/by-order [get]
@@ -101,7 +102,7 @@ func GetNormOrdersOrderNum(log *slog.Logger, result OrderByOrderNumGetter) http.
 }
 
 type OrdersGetter interface {
-	GetNormOrders(ctx context.Context, orderNum, orderType string) ([]storage.GetOrderDetails, error)
+	GetNormOrders(ctx context.Context, orderNum, orderType string) ([]model.GetOrderDetails, error)
 }
 
 // GetNormOrdersOrderNum возвращает все нормированные заказы
@@ -110,7 +111,7 @@ type OrdersGetter interface {
 // @Produce json
 // @Param order_num query string false "номер заказа"
 // @Param type query string false "тип заказа"
-// @Success 200 {array} storage.GetOrderDetails
+// @Success 200 {array} model.GetOrderDetails
 // @Failure 500 {string} string "Внутренняя ошибка"
 // @Router /api/orders/order/norm/all [get]
 func GetNormOrders(log *slog.Logger, result OrdersGetter) http.HandlerFunc {
@@ -135,9 +136,9 @@ func GetNormOrders(log *slog.Logger, result OrdersGetter) http.HandlerFunc {
 }
 
 type OrderDoubleGetter interface {
-	GetNormOrderIdSub(ctx context.Context, id int64) ([]*storage.GetOrderDetails, error)
-	GetMosquitoOrderDetails(ctx context.Context, requestedID int64) (*storage.GetOrderDetails, error)
-	GetGutterOrderDetails(ctx context.Context, requestedID int64) (*storage.GetOrderDetails, error)
+	GetNormOrderIdSub(ctx context.Context, id int64) ([]*model.GetOrderDetails, error)
+	GetMosquitoOrderDetails(ctx context.Context, requestedID int64) (*model.GetOrderDetails, error)
+	GetGutterOrderDetails(ctx context.Context, requestedID int64) (*model.GetOrderDetails, error)
 }
 
 // DoubleReportOrder возвращает детали заказа с учётом источника данных (обычный заказ, москитные сетки, водоотлив)
@@ -146,7 +147,7 @@ type OrderDoubleGetter interface {
 // @Produce json
 // @Param id path int true "ID заказа"
 // @Param source query string false "Источник данных: mosquito, vodootliv (по умолчанию — обычный заказ)"
-// @Success 200 {array} storage.GetOrderDetails
+// @Success 200 {array} model.GetOrderDetails
 // @Failure 400 {string} string "Invalid ID"
 // @Failure 409 {string} string "REQUIRES_CALCULATOR"
 // @Failure 500 {string} string "Внутренняя ошибка сервера"
@@ -167,7 +168,7 @@ func DoubleReportOrder(log *slog.Logger, result OrderDoubleGetter) http.HandlerF
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 		defer cancel()
 
-		var sub []*storage.GetOrderDetails
+		var sub []*model.GetOrderDetails
 
 		switch source {
 		case "mosquito":
@@ -178,7 +179,7 @@ func DoubleReportOrder(log *slog.Logger, result OrderDoubleGetter) http.HandlerF
 				http.Error(w, "Внутренняя ошибка сервера", http.StatusInternalServerError)
 				return
 			}
-			render.JSON(w, r, []*storage.GetOrderDetails{item})
+			render.JSON(w, r, []*model.GetOrderDetails{item})
 			return
 		case "vodootliv":
 			log.Debug("loading vodootliv order details", "id", id)
@@ -193,7 +194,7 @@ func DoubleReportOrder(log *slog.Logger, result OrderDoubleGetter) http.HandlerF
 				http.Error(w, "Внутренняя ошибка сервера", http.StatusInternalServerError)
 				return
 			}
-			render.JSON(w, r, []*storage.GetOrderDetails{item})
+			render.JSON(w, r, []*model.GetOrderDetails{item})
 			return
 		default:
 			log.Debug("loading internal order details", "id", id)
@@ -210,7 +211,7 @@ func DoubleReportOrder(log *slog.Logger, result OrderDoubleGetter) http.HandlerF
 }
 
 type OrderFinalGetter interface {
-	GetSimpleOrderReport(ctx context.Context, orderNum string) (*storage.OrderFinalReport, error)
+	GetSimpleOrderReport(ctx context.Context, orderNum string) (*model.OrderFinalReport, error)
 }
 
 func FinalReportNormOrder(log *slog.Logger, result OrderFinalGetter) http.HandlerFunc {
@@ -234,12 +235,12 @@ func FinalReportNormOrder(log *slog.Logger, result OrderFinalGetter) http.Handle
 }
 
 type OrdersPEOGetter interface {
-	GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]storage.PEOProduct, []storage.GetWorkers, error)
+	GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]model.PEOProduct, []model.GetWorkers, error)
 }
 
 type FinalReportResponse struct {
-	Employees []storage.GetWorkers `json:"employees"`
-	Products  []storage.PEOProduct `json:"products"`
+	Employees []model.GetWorkers `json:"employees"`
+	Products  []model.PEOProduct `json:"products"`
 }
 
 // FinalReportNormOrders возвращает изделия и сотрудников для финального отчёта ПЭО за период
@@ -317,7 +318,7 @@ func FinalReportNormOrders(log *slog.Logger, result OrdersPEOGetter) http.Handle
 }
 
 type OrderNashelGetter interface {
-	GetNashchelnikRawData(ctx context.Context, legacyID int64) (*storage.NashchelnikRawData, error)
+	GetNashchelnikRawData(ctx context.Context, legacyID int64) (*model.NashchelnikRawData, error)
 }
 
 // GetNashchelnikRawHandler возвращает данные по нащельникам для калькулятора
@@ -325,7 +326,7 @@ type OrderNashelGetter interface {
 // @Tags norm-orders
 // @Produce json
 // @Param id path int true "ID заказа (legacy)"
-// @Success 200 {object} storage.NashchelnikRawData
+// @Success 200 {object} model.NashchelnikRawData
 // @Failure 400 {string} string "Invalid ID"
 // @Failure 500 {string} string "Внутренняя ошибка сервера"
 // @Router /api/orders/nashchelnik/raw/{id} [get]
@@ -355,7 +356,7 @@ func GetNashchelnikRawHandler(log *slog.Logger, storage OrderNashelGetter) http.
 }
 
 type OrderVitrageGetter interface {
-	GetNormOrderVitrage(ctx context.Context, id int64) ([]storage.GetWorkersVitrage, error)
+	GetNormOrderVitrage(ctx context.Context, id int64) ([]model.GetWorkersVitrage, error)
 }
 
 // GetVitrageAssignments возвращает данные по витражам
@@ -363,7 +364,7 @@ type OrderVitrageGetter interface {
 // @Tags norm-orders
 // @Produce json
 // @Param id path int true "ID заказа"
-// @Success 200 {array} storage.GetWorkersVitrage
+// @Success 200 {array} model.GetWorkersVitrage
 // @Failure 400 {string} string "Invalid ID"
 // @Failure 500 {string} string "Внутренняя ошибка сервера"
 // @Router /api/orders/{id}/vitr-assign [get]

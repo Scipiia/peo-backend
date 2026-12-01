@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -23,7 +23,7 @@ type MockNormOrderUpdater struct {
 	mock.Mock
 }
 
-func (m *MockNormOrderUpdater) UpdateNormOrder(ctx context.Context, ID int64, update storage.UpdateOrderDetails) error {
+func (m *MockNormOrderUpdater) UpdateNormOrder(ctx context.Context, ID int64, update model.UpdateOrderDetails) error {
 	return m.Called(ctx, ID, update).Error(0)
 }
 
@@ -33,7 +33,7 @@ func TestUpdateNormOrderOperation(t *testing.T) {
 		id      string
 		orderID int64
 
-		body      storage.UpdateOrderDetails
+		body      model.UpdateOrderDetails
 		mockError error
 
 		wantStatus   int
@@ -46,10 +46,10 @@ func TestUpdateNormOrderOperation(t *testing.T) {
 			name:    "OK",
 			id:      "1",
 			orderID: 1,
-			body: storage.UpdateOrderDetails{
+			body: model.UpdateOrderDetails{
 				OrderNum: "Q6-777",
 				Name:     "abc",
-				Operations: []storage.NormOperation{
+				Operations: []model.NormOperation{
 					{Name: "Резка"},
 				},
 			},
@@ -79,10 +79,10 @@ func TestUpdateNormOrderOperation(t *testing.T) {
 			name:    "Server error",
 			id:      "1",
 			orderID: 1,
-			body: storage.UpdateOrderDetails{
+			body: model.UpdateOrderDetails{
 				OrderNum: "Q6-777",
 				Name:     "abc",
-				Operations: []storage.NormOperation{
+				Operations: []model.NormOperation{
 					{Name: "Резка"},
 				},
 			},
@@ -147,7 +147,7 @@ type MockFinalOrderUpdater struct {
 	mock.Mock
 }
 
-func (m *MockFinalOrderUpdater) UpdateFinalOrder(ctx context.Context, ID int64, update storage.UpdateFinalOrderDetails) error {
+func (m *MockFinalOrderUpdater) UpdateFinalOrder(ctx context.Context, ID int64, update model.UpdateFinalOrderDetails) error {
 	return m.Called(ctx, ID, update).Error(0)
 }
 
@@ -155,7 +155,7 @@ func TestUpdateFinalOrder_OK(t *testing.T) {
 
 	var brigade = "окна и двери"
 
-	updateReq := storage.UpdateFinalOrderDetails{
+	updateReq := model.UpdateFinalOrderDetails{
 		Brigade: &brigade,
 		ID:      1,
 	}
@@ -228,7 +228,7 @@ func TestUpdateFinalOrder_InternalError(t *testing.T) {
 
 	var brigade = "окна и двери"
 
-	updateReq := storage.UpdateFinalOrderDetails{
+	updateReq := model.UpdateFinalOrderDetails{
 		Brigade: &brigade,
 		ID:      1,
 	}

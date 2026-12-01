@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"testing"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
@@ -80,23 +80,23 @@ func TestGetGutterOrderDetails_NewRecord_OK(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
 		SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 	`)).
 		WithArgs(reqID).
 		WillReturnRows(productRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-            FROM dem_operation_values_al 
-            WHERE product_id = ? 
+			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+            FROM dem_operation_values_al
+            WHERE product_id = ?
             ORDER BY sort_operation ASC, id ASC
 		`)).
 		WithArgs(reqID).
 		WillReturnRows(operationRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT employee_id, actual_minutes, actual_value 
-            FROM dem_operation_executors_al 
+			SELECT employee_id, actual_minutes, actual_value
+            FROM dem_operation_executors_al
             WHERE product_id = ? AND operation_name = ?
 		`)).
 		WithArgs(reqID, "cut").
@@ -199,24 +199,24 @@ func TestGetGutterOrderDetails_FindByOrderNum_OK(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"numorders"}).AddRow(reqOrderNum))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 		WHERE order_num = ? AND type = 'vodootliv' AND part_type = 'main'
 		ORDER BY id DESC LIMIT 1`)).
 		WithArgs(reqOrderNum).
 		WillReturnRows(productRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation 
-            FROM dem_operation_values_al 
-            WHERE product_id = ? 
+			SELECT id, operation_name, operation_label, count, value, minutes, sort_operation
+            FROM dem_operation_values_al
+            WHERE product_id = ?
             ORDER BY sort_operation ASC, id ASC
 		`)).
 		WithArgs(LegacyID).
 		WillReturnRows(operationRows)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-			SELECT employee_id, actual_minutes, actual_value 
-            FROM dem_operation_executors_al 
+			SELECT employee_id, actual_minutes, actual_value
+            FROM dem_operation_executors_al
             WHERE product_id = ? AND operation_name = ?
 		`)).
 		WithArgs(LegacyID, "cut").
@@ -334,15 +334,15 @@ func TestImportGutterFromLegacy_OK(t *testing.T) {
 			AddRow(legacyID, orderNum, orderName, "Водоотлив/Оцинковка", "vodootliv", "main", "in_production", ""))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT COUNT(*) FROM dem_param_vo 
+		SELECT COUNT(*) FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (3, 4, 7, 9)
 	`)).
 		WithArgs(legacyID).
 		WillReturnRows(sqlmock.NewRows([]string{"COUNT(*)"}).AddRow(0))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm 
-		FROM dem_param_vo 
+		SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm
+		FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (1, 5, 8) AND mat NOT IN (10, 11)
 	`)).
 		WithArgs(legacyID).
@@ -355,13 +355,13 @@ func TestImportGutterFromLegacy_OK(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"mat", "kol_vo"}).AddRow(1, 2))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT 
+		SELECT
 			d.name_mat,
 			SUM(d.allowances) as total_hours,
 			SUM(d.kol_vo) as total_count
 		FROM dem_orderdetails d
 		LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-		WHERE d.orderid = ? 
+		WHERE d.orderid = ?
 		  AND t.type_code LIKE 'trud'
 		GROUP BY d.name_mat
 		ORDER BY FIELD(d.name_mat, 'Разметка', 'Резка', 'Гиб', 'Отбортовка', 'Упаковка')
@@ -373,7 +373,7 @@ func TestImportGutterFromLegacy_OK(t *testing.T) {
 	mock.ExpectBegin()
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT id FROM dem_product_instances_al 
+		SELECT id FROM dem_product_instances_al
 		WHERE order_num = ? AND type = 'vodootliv' LIMIT 1
 	`)).
 		WithArgs(orderNum).
@@ -381,7 +381,7 @@ func TestImportGutterFromLegacy_OK(t *testing.T) {
 
 	mock.ExpectExec(regexp.QuoteMeta(`
 	INSERT INTO dem_product_instances_al (
-		order_num, template_code, name, customer, count, total_time, 
+		order_num, template_code, name, customer, count, total_time,
 		type, part_type, parent_assembly, status, position, sqr, type_izd, profile, systema
 	) VALUES (?, '0', ?, ?, ?, ?, 'vodootliv', 'main', '', ?, 0, ?, ?, '', '')
 	`)).
@@ -390,7 +390,7 @@ func TestImportGutterFromLegacy_OK(t *testing.T) {
 
 	mock.ExpectExec(regexp.QuoteMeta(`
     INSERT INTO dem_operation_values_al (product_id, operation_name, operation_label, count, value, minutes, sort_operation)
-			VALUES (?, ?, ?, ?, ?, ?, ?)	
+			VALUES (?, ?, ?, ?, ?, ?, ?)
 	`)).
 		WithArgs(
 			500, // id из NewResult предыдущего INSERT
@@ -487,7 +487,7 @@ func TestImportGutterFromLegacy_HasNashchelnik(t *testing.T) {
 		))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT COUNT(*) FROM dem_param_vo 
+		SELECT COUNT(*) FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (3, 4, 7, 9)
 	`)).
 		WithArgs(legacyID).
@@ -544,15 +544,15 @@ func TestImportGutterFromLegacy_InsertProductError(t *testing.T) {
 		))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT COUNT(*) FROM dem_param_vo 
+		SELECT COUNT(*) FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (3, 4, 7, 9)
 	`)).
 		WithArgs(legacyID).
 		WillReturnRows(sqlmock.NewRows([]string{"COUNT(*)"}).AddRow(0))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm 
-	FROM dem_param_vo 
+	SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm
+	FROM dem_param_vo
 	WHERE orderid = ? AND mat IN (1, 5, 8) AND mat NOT IN (10, 11)
 	`)).
 		WithArgs(legacyID).
@@ -571,13 +571,13 @@ func TestImportGutterFromLegacy_InsertProductError(t *testing.T) {
 		)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT 
+	SELECT
 		d.name_mat,
 		SUM(d.allowances) as total_hours,
 		SUM(d.kol_vo) as total_count
 	FROM dem_orderdetails d
 	LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-	WHERE d.orderid = ? 
+	WHERE d.orderid = ?
 	  AND t.type_code LIKE 'trud'
 	GROUP BY d.name_mat
 	ORDER BY FIELD(d.name_mat, 'Разметка', 'Резка', 'Гиб', 'Отбортовка', 'Упаковка')
@@ -591,7 +591,7 @@ func TestImportGutterFromLegacy_InsertProductError(t *testing.T) {
 	mock.ExpectBegin()
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT id FROM dem_product_instances_al 
+	SELECT id FROM dem_product_instances_al
 	WHERE order_num = ? AND type = 'vodootliv' LIMIT 1
 	`)).
 		WithArgs(orderNum).
@@ -599,7 +599,7 @@ func TestImportGutterFromLegacy_InsertProductError(t *testing.T) {
 
 	mock.ExpectExec(regexp.QuoteMeta(`
 	INSERT INTO dem_product_instances_al (
-		order_num, template_code, name, customer, count, total_time, 
+		order_num, template_code, name, customer, count, total_time,
 		type, part_type, parent_assembly, status, position, sqr, type_izd, profile, systema
 	) VALUES (?, '0', ?, ?, ?, ?, 'vodootliv', 'main', '', ?, 0, ?, ?, '', '')
 	`)).
@@ -666,15 +666,15 @@ func TestImportGutterFromLegacy_InsertOperationError(t *testing.T) {
 		))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT COUNT(*) FROM dem_param_vo 
+		SELECT COUNT(*) FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (3, 4, 7, 9)
 	`)).
 		WithArgs(legacyID).
 		WillReturnRows(sqlmock.NewRows([]string{"COUNT(*)"}).AddRow(0))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm 
-	FROM dem_param_vo 
+	SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm
+	FROM dem_param_vo
 	WHERE orderid = ? AND mat IN (1, 5, 8) AND mat NOT IN (10, 11)
 	`)).
 		WithArgs(legacyID).
@@ -693,13 +693,13 @@ func TestImportGutterFromLegacy_InsertOperationError(t *testing.T) {
 		)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT 
+	SELECT
 		d.name_mat,
 		SUM(d.allowances) as total_hours,
 		SUM(d.kol_vo) as total_count
 	FROM dem_orderdetails d
 	LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-	WHERE d.orderid = ? 
+	WHERE d.orderid = ?
 	  AND t.type_code LIKE 'trud'
 	GROUP BY d.name_mat
 	ORDER BY FIELD(d.name_mat, 'Разметка', 'Резка', 'Гиб', 'Отбортовка', 'Упаковка')
@@ -713,7 +713,7 @@ func TestImportGutterFromLegacy_InsertOperationError(t *testing.T) {
 	mock.ExpectBegin()
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT id FROM dem_product_instances_al 
+	SELECT id FROM dem_product_instances_al
 	WHERE order_num = ? AND type = 'vodootliv' LIMIT 1
 	`)).
 		WithArgs(orderNum).
@@ -721,7 +721,7 @@ func TestImportGutterFromLegacy_InsertOperationError(t *testing.T) {
 
 	mock.ExpectExec(regexp.QuoteMeta(`
 	INSERT INTO dem_product_instances_al (
-		order_num, template_code, name, customer, count, total_time, 
+		order_num, template_code, name, customer, count, total_time,
 		type, part_type, parent_assembly, status, position, sqr, type_izd, profile, systema
 	) VALUES (?, '0', ?, ?, ?, ?, 'vodootliv', 'main', '', ?, 0, ?, ?, '', '')
 	`)).
@@ -804,15 +804,15 @@ func TestImportGutterFromLegacy_AlreadyExists_OK(t *testing.T) {
 		))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT COUNT(*) FROM dem_param_vo 
+		SELECT COUNT(*) FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (3, 4, 7, 9)
 	`)).
 		WithArgs(legacyID).
 		WillReturnRows(sqlmock.NewRows([]string{"COUNT(*)"}).AddRow(0))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm 
-	FROM dem_param_vo 
+	SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm
+	FROM dem_param_vo
 	WHERE orderid = ? AND mat IN (1, 5, 8) AND mat NOT IN (10, 11)
 	`)).
 		WithArgs(legacyID).
@@ -831,13 +831,13 @@ func TestImportGutterFromLegacy_AlreadyExists_OK(t *testing.T) {
 		)
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT 
+	SELECT
 		d.name_mat,
 		SUM(d.allowances) as total_hours,
 		SUM(d.kol_vo) as total_count
 	FROM dem_orderdetails d
 	LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-	WHERE d.orderid = ? 
+	WHERE d.orderid = ?
 	  AND t.type_code LIKE 'trud'
 	GROUP BY d.name_mat
 	ORDER BY FIELD(d.name_mat, 'Разметка', 'Резка', 'Гиб', 'Отбортовка', 'Упаковка')
@@ -851,7 +851,7 @@ func TestImportGutterFromLegacy_AlreadyExists_OK(t *testing.T) {
 	mock.ExpectBegin()
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT id FROM dem_product_instances_al 
+	SELECT id FROM dem_product_instances_al
 	WHERE order_num = ? AND type = 'vodootliv' LIMIT 1
 	`)).
 		WithArgs(orderNum).
@@ -912,7 +912,7 @@ func TestImportGutterFromLegacy_NoOperations(t *testing.T) {
 
 	// 2. Проверка нащельника
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT COUNT(*) FROM dem_param_vo 
+		SELECT COUNT(*) FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (3, 4, 7, 9)
 	`)).
 		WithArgs(legacyID).
@@ -923,8 +923,8 @@ func TestImportGutterFromLegacy_NoOperations(t *testing.T) {
 
 	// 3. Параметры изделия
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm 
-		FROM dem_param_vo 
+		SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm
+		FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (1, 5, 8) AND mat NOT IN (10, 11)
 	`)).
 		WithArgs(legacyID).
@@ -945,13 +945,13 @@ func TestImportGutterFromLegacy_NoOperations(t *testing.T) {
 
 	// 5. Самое важное - операции пустые
 	mock.ExpectQuery(regexp.QuoteMeta(`
-		SELECT 
+		SELECT
 			d.name_mat,
 			SUM(d.allowances) as total_hours,
 			SUM(d.kol_vo) as total_count
 		FROM dem_orderdetails d
 		LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-		WHERE d.orderid = ? 
+		WHERE d.orderid = ?
 		  AND t.type_code LIKE 'trud'
 		GROUP BY d.name_mat
 		ORDER BY FIELD(d.name_mat, 'Разметка', 'Резка', 'Гиб', 'Отбортовка', 'Упаковка')
@@ -984,8 +984,8 @@ func TestGetNashchelnikRawData_OK(t *testing.T) {
 	var legacyID int64 = 100
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT numorders, ordername 
-	FROM dem_orders 
+	SELECT numorders, ordername
+	FROM dem_orders
 	WHERE idorders = ? AND class_id = 6
 	`)).
 		WithArgs(legacyID).
@@ -1000,13 +1000,13 @@ func TestGetNashchelnikRawData_OK(t *testing.T) {
 			AddRow(2, 200, 20))
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT 
+	SELECT
 			d.name_mat,
 			SUM(d.allowances) as total_hours,
 			SUM(d.kol_vo) as total_count
 		FROM dem_orderdetails d
 		LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-		WHERE d.orderid = ? 
+		WHERE d.orderid = ?
 		  AND t.type_code LIKE 'trud'
 		  AND d.name_mat NOT IN ('Гиб', 'Отбортовка')
 		GROUP BY d.name_mat
@@ -1043,8 +1043,8 @@ func TestGetNashchelnikRawData_OrderNotFound(t *testing.T) {
 	var legacyID int64 = 100
 
 	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT numorders, ordername 
-	FROM dem_orders 
+	SELECT numorders, ordername
+	FROM dem_orders
 	WHERE idorders = ? AND class_id = 6
 	`)).
 		WithArgs(legacyID).
@@ -1068,7 +1068,7 @@ func TestSaveNashchelnikNorm_CreateNew_OK(t *testing.T) {
 	legacyID := int64(100)
 	orderNum := "123"
 
-	operations := []storage.NormOperation{
+	operations := []model.NormOperation{
 		{
 			Name:    "разметка",
 			Label:   "Разметка",
@@ -1160,7 +1160,7 @@ func TestSaveNashchelnikNorm_Update_OK(t *testing.T) {
 	legacyID := int64(100)
 	orderNum := "123"
 
-	operations := []storage.NormOperation{
+	operations := []model.NormOperation{
 		{
 			Name:    "разметка",
 			Label:   "Разметка",
@@ -1251,7 +1251,7 @@ func TestSaveNashchelnikNorm_InsertOperationError(t *testing.T) {
 	legacyID := int64(100)
 	orderNum := "123"
 
-	operations := []storage.NormOperation{
+	operations := []model.NormOperation{
 		{
 			Name:    "разметка",
 			Label:   "Разметка",

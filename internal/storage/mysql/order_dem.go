@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"fmt"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 )
 
-func (s *Storage) GetOrdersMonth(ctx context.Context, year int, month int, search string) ([]*storage.Order, error) {
+func (s *Storage) GetOrdersMonth(ctx context.Context, year int, month int, search string) ([]*model.Order, error) {
 	const op = "storage.order-dem-details.GetOrdersMonth.sql"
 
 	var stmt string
@@ -45,9 +45,9 @@ func (s *Storage) GetOrdersMonth(ctx context.Context, year int, month int, searc
 	}
 	defer rows.Close()
 
-	var orders []*storage.Order
+	var orders []*model.Order
 	for rows.Next() {
-		var order storage.Order
+		var order model.Order
 		var msNote sql.NullString
 
 		err := rows.Scan(&order.ID, &order.OrderNum, &order.Creator, &order.Customer, &order.DopInfo, &msNote)
@@ -71,7 +71,7 @@ func (s *Storage) GetOrdersMonth(ctx context.Context, year int, month int, searc
 	return orders, nil
 }
 
-func (s *Storage) GetOrderDetails(ctx context.Context, orderNum string) ([]*storage.ResultOrderDetails, error) {
+func (s *Storage) GetOrderDetails(ctx context.Context, orderNum string) ([]*model.ResultOrderDetails, error) {
 	const op = "storage.order-dem-details.GetOrderDetails.sql"
 
 	stmt := `SELECT ANY_VALUE(p.id_) AS id, ANY_VALUE(t.text_type) AS text_type, p.x, 
@@ -91,10 +91,10 @@ func (s *Storage) GetOrderDetails(ctx context.Context, orderNum string) ([]*stor
 
 	defer rows.Close()
 
-	var details []*storage.ResultOrderDetails
+	var details []*model.ResultOrderDetails
 
 	for rows.Next() {
-		var detail storage.ResultOrderDetails
+		var detail model.ResultOrderDetails
 
 		err := rows.Scan(&detail.ID, &detail.NamePosition, &detail.Position, &detail.OrderNum, &detail.Sqr, &detail.Note, &detail.Count, &detail.Color, &detail.Image, &detail.Customer)
 		if err != nil {

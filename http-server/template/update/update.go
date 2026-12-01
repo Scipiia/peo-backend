@@ -7,26 +7,26 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 )
 
 type TemplateUpdateProvider interface {
-	UpdateTemplateAdmin(ctx context.Context, id int, update storage.TemplateAdmin) error
+	UpdateTemplateAdmin(ctx context.Context, id int, update model.TemplateAdmin) error
 }
 
 type TemplateAdminUpdateRequest struct {
-	Code       string              `json:"code"`
-	Category   string              `json:"category"`
-	IsActive   bool                `json:"is_active"`
-	Name       string              `json:"name"`
-	Profile    string              `json:"profile"`
-	Systema    string              `json:"systema"`
-	TypeIzd    string              `json:"type_izd"`
-	Operations []storage.Operation `json:"operations"`
-	Rules      []storage.Rule      `json:"rules"`
-	HeadName   string              `json:"head_name"`
+	Code       string            `json:"code"`
+	Category   string            `json:"category"`
+	IsActive   bool              `json:"is_active"`
+	Name       string            `json:"name"`
+	Profile    string            `json:"profile"`
+	Systema    string            `json:"systema"`
+	TypeIzd    string            `json:"type_izd"`
+	Operations []model.Operation `json:"operations"`
+	Rules      []model.Rule      `json:"rules"`
+	HeadName   string            `json:"head_name"`
 }
 
 // UpdateTemplateAdmin обновление нового шаблона операции
@@ -66,7 +66,7 @@ func UpdateTemplateAdmin(log *slog.Logger, temp TemplateUpdateProvider) http.Han
 			return
 		}
 
-		err = temp.UpdateTemplateAdmin(r.Context(), id, storage.TemplateAdmin{
+		err = temp.UpdateTemplateAdmin(r.Context(), id, model.TemplateAdmin{
 			Code:      req.Code,
 			Category:  req.Category,
 			IsActive:  req.IsActive,

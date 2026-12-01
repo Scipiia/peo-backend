@@ -7,14 +7,14 @@ import (
 	"net/http"
 	"strconv"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 )
 
 type AdminCoefUpdater interface {
-	UpdateCoefficientPEOAdmin(ctx context.Context, coeffs []storage.CoefficientPEOAdmin) error
+	UpdateCoefficientPEOAdmin(ctx context.Context, coeffs []model.CoefficientPEOAdmin) error
 }
 
 // UpdateCoefficientAdmin обновление соэффициентов
@@ -22,7 +22,7 @@ type AdminCoefUpdater interface {
 // @Tags admin
 // @Accept json
 // @Produce json
-// @Param request body []storage.CoefficientPEOAdmin true "Список коэффициентов"
+// @Param request body []model.CoefficientPEOAdmin true "Список коэффициентов"
 // @Success 204
 // @Failure 400 {string} string "ошибка парсинга JSON"
 // @Failure 500 {string} string "Internal server error"
@@ -31,7 +31,7 @@ func UpdateCoefficientAdmin(log *slog.Logger, update AdminCoefUpdater) http.Hand
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.template.UpdateCoefficientAdmin"
 
-		var coeffs []storage.CoefficientPEOAdmin
+		var coeffs []model.CoefficientPEOAdmin
 		if err := json.NewDecoder(r.Body).Decode(&coeffs); err != nil {
 			http.Error(w, "Неверный JSON", http.StatusBadRequest)
 			return
@@ -52,7 +52,7 @@ func UpdateCoefficientAdmin(log *slog.Logger, update AdminCoefUpdater) http.Hand
 }
 
 type AdminEmployeesUpdater interface {
-	UpdateAllEmployeesAdmin(ctx context.Context, id int64, input storage.UpdateEmployeeInput) error
+	UpdateAllEmployeesAdmin(ctx context.Context, id int64, input model.UpdateEmployeeInput) error
 }
 
 // @Summary Обновить сотрудника
@@ -60,7 +60,7 @@ type AdminEmployeesUpdater interface {
 // @Accept json
 // @Produce json
 // @Param id path int true "ID сотрудника"
-// @Param request body storage.UpdateEmployeeInput true "Данные сотрудника"
+// @Param request body model.UpdateEmployeeInput true "Данные сотрудника"
 // @Success 204 "No Content"
 // @Failure 400 {string} string "Неверный JSON или ID"
 // @Failure 500 {string} string "Internal server error"
@@ -76,7 +76,7 @@ func UpdateEmployeesAdmin(log *slog.Logger, update AdminEmployeesUpdater) http.H
 			return
 		}
 
-		var employees storage.UpdateEmployeeInput
+		var employees model.UpdateEmployeeInput
 
 		if err := json.NewDecoder(r.Body).Decode(&employees); err != nil {
 			http.Error(w, "Неверный JSON", http.StatusBadRequest)

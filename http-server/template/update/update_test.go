@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -23,7 +23,7 @@ type MockUpdateTemplateProvider struct {
 	mock.Mock
 }
 
-func (m *MockUpdateTemplateProvider) UpdateTemplateAdmin(ctx context.Context, id int, update storage.TemplateAdmin) error {
+func (m *MockUpdateTemplateProvider) UpdateTemplateAdmin(ctx context.Context, id int, update model.TemplateAdmin) error {
 	return m.Called(ctx, id, update).Error(0)
 }
 
@@ -48,7 +48,7 @@ func TestUpdateTemplateAdmin(t *testing.T) {
 				"name":       "abc",
 				"code":       "1",
 				"category":   "test",
-				"operations": []storage.Operation{},
+				"operations": []model.Operation{},
 			},
 			needMock:   true,
 			wantStatus: http.StatusOK,
@@ -61,7 +61,7 @@ func TestUpdateTemplateAdmin(t *testing.T) {
 				"name":       "abc",
 				"code":       "1",
 				"category":   "test",
-				"operations": []storage.Operation{},
+				"operations": []model.Operation{},
 			},
 			needMock:   true,
 			wantStatus: http.StatusInternalServerError,
@@ -81,7 +81,7 @@ func TestUpdateTemplateAdmin(t *testing.T) {
 			mockService := new(MockUpdateTemplateProvider)
 			if tt.needMock {
 				mockService.On("UpdateTemplateAdmin", mock.Anything, tt.orderID, mock.MatchedBy(
-					func(res storage.TemplateAdmin) bool {
+					func(res model.TemplateAdmin) bool {
 						return res.Name == "abc" && res.Code == "1" && res.Category == "test"
 					})).
 					Return(tt.mockError)

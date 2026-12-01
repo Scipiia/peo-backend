@@ -6,14 +6,15 @@ import (
 	"log/slog"
 	"math"
 	"strings"
-	"vue-golang/internal/storage"
+
+	"vue-golang/internal/model"
 	"vue-golang/internal/storage/mysql"
 
 	"github.com/xuri/excelize/v2"
 )
 
 type GenerateExcelStorage interface {
-	GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]storage.PEOProduct, []storage.GetWorkers, error)
+	GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]model.PEOProduct, []model.GetWorkers, error)
 }
 
 type GenerateExcelService struct {
@@ -377,7 +378,7 @@ type StatsRow struct {
 	Money float64 // Сумма (Н/руб)
 }
 
-func (g *GenerateExcelService) getWindowStats(products []storage.PEOProduct) []StatsRow {
+func (g *GenerateExcelService) getWindowStats(products []model.PEOProduct) []StatsRow {
 	var coldWindow, hotWindow, vitrageDoor, unknown, totalWindow StatsRow
 
 	coldWindow.Label = "Холодные окна"
@@ -422,7 +423,7 @@ func (g *GenerateExcelService) getWindowStats(products []storage.PEOProduct) []S
 	return result
 }
 
-func (g *GenerateExcelService) getDoorStats(products []storage.PEOProduct) []StatsRow {
+func (g *GenerateExcelService) getDoorStats(products []model.PEOProduct) []StatsRow {
 	var door1P, door15P, door2P, coldDoor, hotDoor, unknown StatsRow
 
 	door1P.Label = "Всего 1П дверей"
@@ -472,7 +473,7 @@ func (g *GenerateExcelService) getDoorStats(products []storage.PEOProduct) []Sta
 }
 
 // TODO добавить GetLoggiaStats
-func (g *GenerateExcelService) getLoggiaStats(products []storage.PEOProduct) []StatsRow {
+func (g *GenerateExcelService) getLoggiaStats(products []model.PEOProduct) []StatsRow {
 	var stv, stvTwo, stvThree, stvFour, stvFive, stvSix, stvAll, unknown StatsRow
 
 	stv.Label = "створка"
@@ -523,7 +524,7 @@ func (g *GenerateExcelService) getLoggiaStats(products []storage.PEOProduct) []S
 	return result
 }
 
-func (g *GenerateExcelService) getMosquitoStats(products []storage.PEOProduct) []StatsRow {
+func (g *GenerateExcelService) getMosquitoStats(products []model.PEOProduct) []StatsRow {
 	var vsn, ms, combined, totalMs, unknown StatsRow
 
 	vsn.Label = "VSN"
@@ -559,7 +560,7 @@ func (g *GenerateExcelService) getMosquitoStats(products []storage.PEOProduct) [
 	return result
 }
 
-func (g *GenerateExcelService) getVodootlivStats(products []storage.PEOProduct) []StatsRow {
+func (g *GenerateExcelService) getVodootlivStats(products []model.PEOProduct) []StatsRow {
 	var vo, ocn, combined, totalVo, unknown StatsRow
 
 	vo.Label = "Водоотлив"
@@ -634,7 +635,7 @@ func (g *GenerateExcelService) getVodootlivStats(products []storage.PEOProduct) 
 //	return result
 //}
 
-func (g *GenerateExcelService) getVitrageStats(products []storage.PEOProduct) []StatsRow {
+func (g *GenerateExcelService) getVitrageStats(products []model.PEOProduct) []StatsRow {
 	// Создаем мапы для накопления данных по каждой группе
 	stats := make(map[string]*StatsRow)
 
@@ -820,7 +821,7 @@ type EmpStats struct {
 	WeeklyHours map[int]float64
 }
 
-func (g *GenerateExcelService) getEmployeeStats(products []storage.PEOProduct, employees []storage.GetWorkers) []EmpStats {
+func (g *GenerateExcelService) getEmployeeStats(products []model.PEOProduct, employees []model.GetWorkers) []EmpStats {
 	stats := make(map[int64]*EmpStats)
 
 	for _, emp := range employees {
@@ -850,7 +851,7 @@ func (g *GenerateExcelService) getEmployeeStats(products []storage.PEOProduct, e
 }
 
 // Вспомогательная функция, чтобы не дублировать код прибавления цифр
-func addStats(row *StatsRow, p storage.PEOProduct) {
+func addStats(row *StatsRow, p model.PEOProduct) {
 	row.Count += p.Count
 	row.Sqr += p.Sqr
 	row.Hours += p.TotalTime

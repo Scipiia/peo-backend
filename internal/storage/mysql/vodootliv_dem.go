@@ -9,19 +9,19 @@ import (
 	"math"
 	"strings"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-sql-driver/mysql"
 )
 
 // GetGutterOrderDetails универсальный вход для водоотливов/нащельников
-func (s *Storage) GetGutterOrderDetails(ctx context.Context, requestedID int64) (*storage.GetOrderDetails, error) {
+func (s *Storage) GetGutterOrderDetails(ctx context.Context, requestedID int64) (*model.GetOrderDetails, error) {
 	const op = "storage.mysql.GetGutterOrderDetails"
 
-	var item storage.GetOrderDetails
+	var item model.GetOrderDetails
 	err := s.db.QueryRowContext(ctx, `
 		SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 		WHERE id = ? AND type = 'vodootliv' AND part_type = 'main'
 	`, requestedID).Scan(&item.ID, &item.OrderNum, &item.Name, &item.Count, &item.TotalTime, &item.CreatedAT, &item.Type, &item.PartType, &item.ParentProductID, &item.ParentAssembly, &item.Status, &item.Position)
 
@@ -48,7 +48,7 @@ func (s *Storage) GetGutterOrderDetails(ctx context.Context, requestedID int64) 
 
 	err = s.db.QueryRowContext(ctx, `
 		SELECT id, order_num, name, count, total_time, created_at, type, part_type, parent_product_id, parent_assembly, status, position
-		FROM dem_product_instances_al 
+		FROM dem_product_instances_al
 		WHERE order_num = ? AND type = 'vodootliv' AND part_type = 'main'
 		ORDER BY id DESC LIMIT 1
 	`, orderNum).Scan(&item.ID, &item.OrderNum, &item.Name, &item.Count, &item.TotalTime, &item.CreatedAT, &item.Type, &item.PartType, &item.ParentProductID, &item.ParentAssembly, &item.Status, &item.Position)
@@ -77,14 +77,14 @@ func (s *Storage) GetGutterOrderDetails(ctx context.Context, requestedID int64) 
 	return newItem, nil
 }
 
-func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, orderNum string) (*storage.GetOrderDetails, error) {
+func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, orderNum string) (*model.GetOrderDetails, error) {
 	const op = "storage.mysql.importGutterFromLegacy"
 
 	stmtOrder := `SELECT idorders, numorders, ordername, 'Водоотлив/Оцинковка' as name, 'vodootliv' as type, 'main' as part_type, 'in_production' as status, '' as template_code
 				FROM dem_orders
 				WHERE idorders = ? AND class_id = 6`
 
-	var detail storage.GetOrderDetails
+	var detail model.GetOrderDetails
 	err := s.db.QueryRowContext(ctx, stmtOrder, legacyID).Scan(
 		&detail.ID, &detail.OrderNum, &detail.Customer, &detail.Name, &detail.Type, &detail.PartType,
 		&detail.Status, &detail.TemplateCode)
@@ -98,7 +98,7 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 
 	var nashchelnikCount int
 	err = s.db.QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM dem_param_vo 
+		SELECT COUNT(*) FROM dem_param_vo
 		WHERE orderid = ? AND mat IN (3, 4, 7, 9)
 	`, legacyID).Scan(&nashchelnikCount)
 
@@ -110,8 +110,8 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 		return nil, fmt.Errorf("HAS_NASHCHELNIK")
 	}
 
-	stmtParamVo := `SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm 
-					FROM dem_param_vo 
+	stmtParamVo := `SELECT SUM(kol_vo) as kol_vo, SUM(kol_vo * h * b) as sqr, SUM(kol_vo * h) as pgm
+					FROM dem_param_vo
 					WHERE orderid = ? AND mat IN (1, 5, 8) AND mat NOT IN (10, 11)`
 
 	var count, sqr, pgm float64
@@ -143,6 +143,10 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 		}
 	}
 
+	if err = tRows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации", err)
+	}
+
 	vodootl := typeCounts["vo"]
 	ocinkov := typeCounts["ocn"]
 	var typeIzdVo string
@@ -159,16 +163,16 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 		typeIzdVo = "vo"
 	}
 
-	detail.Operations = make([]storage.NormOperation, 0)
+	detail.Operations = make([]model.NormOperation, 0)
 
 	stmtOps := `
-		SELECT 
+		SELECT
 			d.name_mat,
 			SUM(d.allowances) as total_hours,
 			SUM(d.kol_vo) as total_count
 		FROM dem_orderdetails d
 		LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-		WHERE d.orderid = ? 
+		WHERE d.orderid = ?
 		  AND t.type_code LIKE 'trud'
 		GROUP BY d.name_mat
 		ORDER BY FIELD(d.name_mat, 'Разметка', 'Резка', 'Гиб', 'Отбортовка', 'Упаковка')
@@ -183,7 +187,7 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 		var totalTimeVo float64
 
 		for opsRows.Next() {
-			var oper storage.NormOperation
+			var oper model.NormOperation
 			var label string
 			var hours float64
 
@@ -212,8 +216,12 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 		}
 	}
 
+	if err = opsRows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации", err)
+	}
+
 	status := "in_production"
-	newItem := &storage.GetOrderDetails{
+	newItem := &model.GetOrderDetails{
 		OrderNum:     detail.OrderNum,
 		TemplateCode: detail.TemplateCode,
 		Name:         name,
@@ -238,17 +246,17 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 
 	var existingID int64
 	err = tx.QueryRowContext(ctx, `
-		SELECT id FROM dem_product_instances_al 
+		SELECT id FROM dem_product_instances_al
 		WHERE order_num = ? AND type = 'vodootliv' LIMIT 1
 	`, orderNum).Scan(&existingID)
 
 	if err == nil {
-		return &storage.GetOrderDetails{ID: existingID, OrderNum: orderNum}, nil
+		return &model.GetOrderDetails{ID: existingID, OrderNum: orderNum}, nil
 	}
 
 	res, err := tx.ExecContext(ctx, `
 		INSERT INTO dem_product_instances_al (
-			order_num, template_code, name, customer, count, total_time, 
+			order_num, template_code, name, customer, count, total_time,
 			type, part_type, parent_assembly, status, position, sqr, type_izd, profile, systema
 		) VALUES (?, '0', ?, ?, ?, ?, 'vodootliv', 'main', '', ?, 0, ?, ?, '', '')
 	`, newItem.OrderNum, newItem.Name, newItem.Customer, newItem.Count, newItem.TotalTime, newItem.Status, newItem.Sqr, newItem.TypeIzd)
@@ -282,7 +290,7 @@ func (s *Storage) importGutterFromLegacy(ctx context.Context, legacyID int64, or
 	return newItem, nil
 }
 
-func (s *Storage) SaveNashchelnikNorm(ctx context.Context, legacyID int64, orderNum string, a, b, c, d, sqr, count float64, operations []storage.NormOperation) (*storage.GetOrderDetails, error) {
+func (s *Storage) SaveNashchelnikNorm(ctx context.Context, legacyID int64, orderNum string, a, b, c, d, sqr, count float64, operations []model.NormOperation) (*model.GetOrderDetails, error) {
 	const op = "storage.mysql.SaveNashchelnikNorm"
 
 	var customerName string
@@ -315,7 +323,7 @@ func (s *Storage) SaveNashchelnikNorm(ctx context.Context, legacyID int64, order
 	}
 
 	status := "in_production"
-	var newItem storage.GetOrderDetails
+	var newItem model.GetOrderDetails
 
 	if existingID > 0 {
 		_, err = tx.ExecContext(ctx,
@@ -388,15 +396,15 @@ func (s *Storage) SaveNashchelnikNorm(ctx context.Context, legacyID int64, order
 	return &newItem, nil
 }
 
-func (s *Storage) GetNashchelnikRawData(ctx context.Context, legacyID int64) (*storage.NashchelnikRawData, error) {
+func (s *Storage) GetNashchelnikRawData(ctx context.Context, legacyID int64) (*model.NashchelnikRawData, error) {
 	const op = "storage.mysql.GetNashchelnikRawData"
 
-	var data storage.NashchelnikRawData
+	var data model.NashchelnikRawData
 	data.LegacyID = legacyID
 
 	err := s.db.QueryRowContext(ctx, `
-		SELECT numorders, ordername 
-		FROM dem_orders 
+		SELECT numorders, ordername
+		FROM dem_orders
 		WHERE idorders = ? AND class_id = 6
 	`, legacyID).Scan(&data.OrderNum, &data.Customer)
 
@@ -421,13 +429,13 @@ func (s *Storage) GetNashchelnikRawData(ctx context.Context, legacyID int64) (*s
 	// 2. Получаем операции ИЗ ЛЕГАСИ, НО БЕЗ ГИБА И ОТБОРТОВКИ
 	// Эти операции мы возьмем "как есть", а Гиб/Отбортовку посчитаем по новым формулам
 	stmtOps := `
-		SELECT 
+		SELECT
 			d.name_mat,
 			SUM(d.allowances) as total_hours,
 			SUM(d.kol_vo) as total_count
 		FROM dem_orderdetails d
 		LEFT JOIN dem_type_works t ON d.type_m_id = t.type_m_id
-		WHERE d.orderid = ? 
+		WHERE d.orderid = ?
 		  AND t.type_code LIKE 'trud'
 		  AND d.name_mat NOT IN ('Гиб', 'Отбортовка')
 		GROUP BY d.name_mat
@@ -447,7 +455,7 @@ func (s *Storage) GetNashchelnikRawData(ctx context.Context, legacyID int64) (*s
 				continue
 			}
 
-			data.ExistingOps = append(data.ExistingOps, storage.NormOperation{
+			data.ExistingOps = append(data.ExistingOps, model.NormOperation{
 				Label:   label,
 				Name:    strings.ToLower(strings.ReplaceAll(label, " ", "_")),
 				Value:   hours,
@@ -455,6 +463,10 @@ func (s *Storage) GetNashchelnikRawData(ctx context.Context, legacyID int64) (*s
 				Count:   count,
 			})
 		}
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: ошибка итерации", err)
 	}
 
 	return &data, nil

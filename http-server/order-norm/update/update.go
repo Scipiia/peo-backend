@@ -7,14 +7,14 @@ import (
 	"net/http"
 	"strconv"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 )
 
 type NormOrderUpdater interface {
-	UpdateNormOrder(ctx context.Context, ID int64, update storage.UpdateOrderDetails) error
+	UpdateNormOrder(ctx context.Context, ID int64, update model.UpdateOrderDetails) error
 }
 
 // UpdateNormOrderOperation обновляет нормы операции
@@ -23,7 +23,7 @@ type NormOrderUpdater interface {
 // @Accept json
 // @Produce json
 // @Param id path int true "ID заказа для обновления"
-// @Param request body storage.UpdateOrderDetails true "Обновлённые данные по операциям"
+// @Param request body model.UpdateOrderDetails true "Обновлённые данные по операциям"
 // @Success 200 {integer} int64 "ID обновлённого заказа"
 // @Failure 400 {string} string "Invalid request body"
 // @Failure 500 {string} string "Internal Server Error"
@@ -39,7 +39,7 @@ func UpdateNormOrderOperation(log *slog.Logger, update NormOrderUpdater) http.Ha
 			return
 		}
 
-		var req storage.UpdateOrderDetails
+		var req model.UpdateOrderDetails
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			log.Error("Invalid JSON", slog.String("op", op), slog.String("error", err.Error()))
 			http.Error(w, "Invalid data", http.StatusBadRequest)
@@ -61,7 +61,7 @@ func UpdateNormOrderOperation(log *slog.Logger, update NormOrderUpdater) http.Ha
 }
 
 type FinalOrderUpdater interface {
-	UpdateFinalOrder(ctx context.Context, ID int64, update storage.UpdateFinalOrderDetails) error
+	UpdateFinalOrder(ctx context.Context, ID int64, update model.UpdateFinalOrderDetails) error
 }
 
 // UpdateFinalOrder обновляет детали по заказу
@@ -70,7 +70,7 @@ type FinalOrderUpdater interface {
 // @Accept json
 // @Produce json
 // @Param id path int true "ID заказа для обновления"
-// @Param request body storage.UpdateFinalOrderDetails true "Обновлённые данные по заказу"
+// @Param request body model.UpdateFinalOrderDetails true "Обновлённые данные по заказу"
 // @Success 204 "Успешно обновлено"
 // @Failure 400 {string} string "Invalid request body"
 // @Failure 500 {string} string "Ошибка обновления"
@@ -86,7 +86,7 @@ func UpdateFinalOrder(log *slog.Logger, update FinalOrderUpdater) http.HandlerFu
 			return
 		}
 
-		var req storage.UpdateFinalOrderDetails
+		var req model.UpdateFinalOrderDetails
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			log.Error("Invalid JSON", slog.String("op", op), slog.String("error", err.Error()))
 			http.Error(w, "Invalid data", http.StatusBadRequest)

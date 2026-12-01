@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 	"vue-golang/internal/storage/mysql"
 
 	"github.com/stretchr/testify/assert"
@@ -18,17 +18,17 @@ type MockGenerateExcelStorage struct {
 	mock.Mock
 }
 
-func (m *MockGenerateExcelStorage) GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]storage.PEOProduct, []storage.GetWorkers, error) {
+func (m *MockGenerateExcelStorage) GetPEOProductsByCategory(ctx context.Context, filter mysql.ProductFilter) ([]model.PEOProduct, []model.GetWorkers, error) {
 	args := m.Called(ctx, filter)
 
-	var products []storage.PEOProduct
+	var products []model.PEOProduct
 	if args.Get(0) != nil {
-		products = args.Get(0).([]storage.PEOProduct)
+		products = args.Get(0).([]model.PEOProduct)
 	}
 
-	var workers []storage.GetWorkers
+	var workers []model.GetWorkers
 	if args.Get(1) != nil {
-		workers = args.Get(1).([]storage.GetWorkers)
+		workers = args.Get(1).([]model.GetWorkers)
 	}
 
 	return products, workers, args.Error(2)
@@ -50,7 +50,7 @@ func TestGenerateExcel_storageError(t *testing.T) {
 
 func TestGenerateExcel_OK(t *testing.T) {
 	mockStorage := new(MockGenerateExcelStorage)
-	products := []storage.PEOProduct{
+	products := []model.PEOProduct{
 		{
 			OrderNum:  "Q6-777",
 			Type:      "door",
@@ -63,7 +63,7 @@ func TestGenerateExcel_OK(t *testing.T) {
 		},
 	}
 
-	workers := []storage.GetWorkers{
+	workers := []model.GetWorkers{
 		{ID: 1, Name: "Ivan"},
 		{ID: 2, Name: "Petr"},
 	}
@@ -94,7 +94,7 @@ func TestGenerateExcel_OK(t *testing.T) {
 }
 
 func TestGetWindowStats(t *testing.T) {
-	products := []storage.PEOProduct{
+	products := []model.PEOProduct{
 		{
 			Type:      "window",
 			Count:     2,
@@ -113,7 +113,7 @@ func TestGetWindowStats(t *testing.T) {
 }
 
 func TestGetDoorStats(t *testing.T) {
-	products := []storage.PEOProduct{
+	products := []model.PEOProduct{
 		{
 			Type:      "door",
 			Count:     3,

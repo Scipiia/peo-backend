@@ -77,6 +77,11 @@ var (
 		"03524590N Фурнитурная тяга": true,
 	}
 
+	TagCountComplectCTNWin = map[string]bool{
+		"Поворотно-откидной комплект": true,
+		"СТН-1850.2-01": true,
+	}
+
 	//TODO притвор
 	PritvorKP40 = map[string]bool{
 		"Притвор КП40": true,

@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -23,13 +23,13 @@ type MockResultNormSaver struct {
 	mock.Mock
 }
 
-func (m *MockResultNormSaver) SaveNormOrder(ctx context.Context, result storage.OrderNormDetails) (int64, error) {
+func (m *MockResultNormSaver) SaveNormOrder(ctx context.Context, result model.OrderNormDetails) (int64, error) {
 	args := m.Called(ctx, result)
 
 	return args.Get(0).(int64), args.Error(1)
 }
 
-func (m *MockResultNormSaver) SaveNormOperation(ctx context.Context, OrderID int64, operations []storage.NormOperation) error {
+func (m *MockResultNormSaver) SaveNormOperation(ctx context.Context, OrderID int64, operations []model.NormOperation) error {
 	args := m.Called(ctx, OrderID, operations)
 
 	return args.Error(0)
@@ -39,7 +39,7 @@ func TestSaveNormOrderOperation(t *testing.T) {
 	tests := []struct {
 		name string
 
-		body storage.OrderNormDetails
+		body model.OrderNormDetails
 
 		resultID int64
 
@@ -54,10 +54,10 @@ func TestSaveNormOrderOperation(t *testing.T) {
 	}{
 		{
 			name: "OK",
-			body: storage.OrderNormDetails{
+			body: model.OrderNormDetails{
 				OrderNum: "123",
 				Name:     "abc",
-				Operations: []storage.NormOperation{
+				Operations: []model.NormOperation{
 					{
 						Name:  "Резка",
 						Value: 10,
@@ -72,10 +72,10 @@ func TestSaveNormOrderOperation(t *testing.T) {
 		},
 		{
 			name: "saveOrder Error",
-			body: storage.OrderNormDetails{
+			body: model.OrderNormDetails{
 				OrderNum: "123",
 				Name:     "abc",
-				Operations: []storage.NormOperation{
+				Operations: []model.NormOperation{
 					{
 						Name:  "Резка",
 						Value: 10,
@@ -90,10 +90,10 @@ func TestSaveNormOrderOperation(t *testing.T) {
 		},
 		{
 			name: "saveOperation Error",
-			body: storage.OrderNormDetails{
+			body: model.OrderNormDetails{
 				OrderNum: "123",
 				Name:     "abc",
-				Operations: []storage.NormOperation{
+				Operations: []model.NormOperation{
 					{
 						Name:  "Резка",
 						Value: 10,
@@ -151,22 +151,22 @@ type MockSaveNashchelnikSaver struct {
 	mock.Mock
 }
 
-func (m *MockSaveNashchelnikSaver) SaveNashchelnikNorm(ctx context.Context, legacyID int64, orderNum string, a, b, c, d, sqr, count float64, opsFromFront []storage.NormOperation) (*storage.GetOrderDetails, error) {
+func (m *MockSaveNashchelnikSaver) SaveNashchelnikNorm(ctx context.Context, legacyID int64, orderNum string, a, b, c, d, sqr, count float64, opsFromFront []model.NormOperation) (*model.GetOrderDetails, error) {
 	args := m.Called(ctx, legacyID, orderNum, a, b, c, d, sqr, count, opsFromFront)
 
-	return args.Get(0).(*storage.GetOrderDetails), args.Error(1)
+	return args.Get(0).(*model.GetOrderDetails), args.Error(1)
 }
 
 type request struct {
-	LegacyID   int64                   `json:"legacy_id"`
-	OrderNum   string                  `json:"order_num"`
-	A          float64                 `json:"a"`
-	B          float64                 `json:"b"`
-	C          float64                 `json:"c"`
-	D          float64                 `json:"d"`
-	Count      float64                 `json:"count"`
-	Sqr        float64                 `json:"sqr"`
-	Operations []storage.NormOperation `json:"operations"`
+	LegacyID   int64                 `json:"legacy_id"`
+	OrderNum   string                `json:"order_num"`
+	A          float64               `json:"a"`
+	B          float64               `json:"b"`
+	C          float64               `json:"c"`
+	D          float64               `json:"d"`
+	Count      float64               `json:"count"`
+	Sqr        float64               `json:"sqr"`
+	Operations []model.NormOperation `json:"operations"`
 }
 
 func TestSaveNashchelnikCalc(t *testing.T) {
@@ -175,7 +175,7 @@ func TestSaveNashchelnikCalc(t *testing.T) {
 
 		body request
 
-		result    *storage.GetOrderDetails
+		result    *model.GetOrderDetails
 		mockError error
 
 		wantStatus   int
@@ -194,13 +194,13 @@ func TestSaveNashchelnikCalc(t *testing.T) {
 				D:        400,
 				Count:    2,
 				Sqr:      500,
-				Operations: []storage.NormOperation{
+				Operations: []model.NormOperation{
 					{
 						Name: "Резка",
 					},
 				},
 			},
-			result:     &storage.GetOrderDetails{ID: 1},
+			result:     &model.GetOrderDetails{ID: 1},
 			wantStatus: http.StatusOK,
 			needMock:   true,
 			checkJSON:  true,
@@ -216,7 +216,7 @@ func TestSaveNashchelnikCalc(t *testing.T) {
 				D:        400,
 				Count:    2,
 				Sqr:      500,
-				Operations: []storage.NormOperation{
+				Operations: []model.NormOperation{
 					{
 						Name: "Резка",
 					},
@@ -248,7 +248,7 @@ func TestSaveNashchelnikCalc(t *testing.T) {
 				D:          400,
 				Count:      2,
 				Sqr:        500,
-				Operations: []storage.NormOperation{{Name: "Резка"}},
+				Operations: []model.NormOperation{{Name: "Резка"}},
 			}
 
 			if tt.needMock {
@@ -296,7 +296,7 @@ func TestSaveNashchelnikCalc(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, w.Code)
 
 			if tt.checkJSON {
-				var response storage.GetOrderDetails
+				var response model.GetOrderDetails
 
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)

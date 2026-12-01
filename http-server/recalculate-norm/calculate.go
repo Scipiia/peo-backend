@@ -6,18 +6,18 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+	"vue-golang/internal/model"
 	"vue-golang/internal/service/recalculate"
-	"vue-golang/internal/storage"
 
 	"github.com/go-chi/render"
 )
 
 type NormCalculator interface {
-	CalculateNorm(ctx context.Context, orderNum string, pos int, typeIzd string, templateCode string, itemCount int, permisDopMaterial bool) ([]storage.Operation, recalculate.Context, error)
+	CalculateNorm(ctx context.Context, orderNum string, pos int, typeIzd string, templateCode string, itemCount int, permisDopMaterial bool) ([]model.Operation, recalculate.Context, error)
 }
 
 type Resp struct {
-	Operation []storage.Operation `json:"operation"`
+	Operation []model.Operation   `json:"operation"`
 	Context   recalculate.Context `json:"context"`
 }
 

@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"strconv"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -19,17 +19,90 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type MockOrderDetailsGetter struct {
+	mock.Mock
+}
+
+func (m *MockOrderDetailsGetter) GetOrderDetails(ctx context.Context, orderNum string) ([]*model.ResultOrderDetails, error) {
+	args := m.Called(ctx, orderNum)
+
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+
+	return args.Get(0).([]*model.ResultOrderDetails), args.Error(1)
+}
+
+func TestGetOrderDetails(t *testing.T) {
+	tests := []struct {
+		name       string
+		orderNum   string
+		mockResult []*model.ResultOrderDetails
+		mockError  error
+		wantStatus int
+		wantBody   string
+	}{
+		{
+			name:       "OK",
+			orderNum:   "Q6-123",
+			mockResult: []*model.ResultOrderDetails{{ID: 1}, {ID: 2}},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:       "Service error",
+			orderNum:   "Q6-123",
+			mockError:  errors.New("service error"),
+			wantStatus: http.StatusInternalServerError,
+			wantBody:   "Internal server error",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockService := new(MockOrderDetailsGetter)
+			mockService.On("GetOrderDetails", mock.Anything, tt.orderNum).
+				Return(tt.mockResult, tt.mockError)
+
+			log := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+			r := chi.NewRouter()
+			r.Get("/api/orders/order/{orderNum}", GetOrderDetails(log, mockService))
+
+			req := httptest.NewRequest(http.MethodGet, "/api/orders/order/"+tt.orderNum, nil)
+
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+			assert.Equal(t, tt.wantStatus, w.Code)
+
+			if tt.mockResult != nil {
+				var response []*model.ResultOrderDetails
+
+				err := json.Unmarshal(w.Body.Bytes(), &response)
+				require.NoError(t, err)
+
+				assert.Equal(t, tt.mockResult, response)
+			}
+
+			if tt.wantBody != "" {
+				assert.Contains(t, w.Body.String(), tt.wantBody)
+			}
+
+			mockService.AssertExpectations(t)
+		})
+	}
+}
+
 type MockOrdersGetter struct {
 	mock.Mock
 }
 
-func (m *MockOrdersGetter) GetOrdersMonth(ctx context.Context, year int, month int, search string) ([]*storage.Order, error) {
+func (m *MockOrdersGetter) GetOrdersMonth(ctx context.Context, year int, month int, search string) ([]*model.Order, error) {
 	args := m.Called(ctx, year, month, search)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
-	return args.Get(0).([]*storage.Order), args.Error(1)
+	return args.Get(0).([]*model.Order), args.Error(1)
 }
 
 func TestGetOrdersFilter(t *testing.T) {
@@ -40,7 +113,7 @@ func TestGetOrdersFilter(t *testing.T) {
 		month      int
 		monthStr   string
 		search     string
-		mockResult []*storage.Order
+		mockResult []*model.Order
 		mockError  error
 		wantStatus int
 		wantBody   string
@@ -49,7 +122,7 @@ func TestGetOrdersFilter(t *testing.T) {
 		{
 			name:       "OK search",
 			search:     "Q6-777",
-			mockResult: []*storage.Order{{ID: 1}, {ID: 2}},
+			mockResult: []*model.Order{{ID: 1}, {ID: 2}},
 			wantStatus: http.StatusOK,
 			needMock:   true,
 		},
@@ -57,7 +130,7 @@ func TestGetOrdersFilter(t *testing.T) {
 			name:       "OK year month",
 			year:       2026,
 			month:      12,
-			mockResult: []*storage.Order{{ID: 1}, {ID: 2}},
+			mockResult: []*model.Order{{ID: 1}, {ID: 2}},
 			wantStatus: http.StatusOK,
 			needMock:   true,
 		},
@@ -130,7 +203,7 @@ func TestGetOrdersFilter(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, w.Code)
 
 			if tt.mockResult != nil {
-				var response []*storage.Order
+				var response []*model.Order
 
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)

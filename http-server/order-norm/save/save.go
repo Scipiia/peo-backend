@@ -6,14 +6,14 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/render"
 )
 
 type ResultNormSaver interface {
-	SaveNormOrder(ctx context.Context, result storage.OrderNormDetails) (int64, error)
-	SaveNormOperation(ctx context.Context, OrderID int64, operations []storage.NormOperation) error
+	SaveNormOrder(ctx context.Context, result model.OrderNormDetails) (int64, error)
+	SaveNormOperation(ctx context.Context, OrderID int64, operations []model.NormOperation) error
 }
 
 type Response struct {
@@ -25,7 +25,7 @@ type Response struct {
 // @Tags norm-orders
 // @Accept json
 // @Produce json
-// @Param request body storage.OrderNormDetails true "Нормированные операции к наряду"
+// @Param request body model.OrderNormDetails true "Нормированные операции к наряду"
 // @Success 200 {object} Response
 // @Failure 400 {string} string "Неверные данные"
 // @Failure 500 {string} string "не удалось сохранить нормировку / не удалось сохранить операции"
@@ -34,7 +34,7 @@ func SaveNormOrderOperation(log *slog.Logger, res ResultNormSaver) http.HandlerF
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.save.SaveNormOrderOperation"
 
-		var req storage.OrderNormDetails
+		var req model.OrderNormDetails
 		err := json.NewDecoder(r.Body).Decode(&req)
 		if err != nil {
 			log.Error("Неверный JSON", slog.String("op", op), slog.String("error", err.Error()))
@@ -64,19 +64,19 @@ func SaveNormOrderOperation(log *slog.Logger, res ResultNormSaver) http.HandlerF
 }
 
 type SaveNashchelnikSaver interface {
-	SaveNashchelnikNorm(ctx context.Context, legacyID int64, orderNum string, a, b, c, d, sqr, count float64, opsFromFront []storage.NormOperation) (*storage.GetOrderDetails, error)
+	SaveNashchelnikNorm(ctx context.Context, legacyID int64, orderNum string, a, b, c, d, sqr, count float64, opsFromFront []model.NormOperation) (*model.GetOrderDetails, error)
 }
 
 type SaveNashchelnikCalcRequest struct {
-	LegacyID   int64                   `json:"legacy_id"`
-	OrderNum   string                  `json:"order_num"`
-	A          float64                 `json:"a"`
-	B          float64                 `json:"b"`
-	C          float64                 `json:"c"`
-	D          float64                 `json:"d"`
-	Count      float64                 `json:"count"`
-	Sqr        float64                 `json:"sqr"`
-	Operations []storage.NormOperation `json:"operations"`
+	LegacyID   int64                 `json:"legacy_id"`
+	OrderNum   string                `json:"order_num"`
+	A          float64               `json:"a"`
+	B          float64               `json:"b"`
+	C          float64               `json:"c"`
+	D          float64               `json:"d"`
+	Count      float64               `json:"count"`
+	Sqr        float64               `json:"sqr"`
+	Operations []model.NormOperation `json:"operations"`
 }
 
 // SaveNashchelnikCalc сохраняет расчёт нащельника
@@ -85,7 +85,7 @@ type SaveNashchelnikCalcRequest struct {
 // @Accept json
 // @Produce json
 // @Param request body SaveNashchelnikCalcRequest true "Данные расчёта нащельника"
-// @Success 200 {object} storage.GetOrderDetails
+// @Success 200 {object} model.GetOrderDetails
 // @Failure 400 {string} string "Invalid request body"
 // @Failure 500 {string} string "Internal Server Error"
 // @Router /api/orders/nashchelnik/calc [post]

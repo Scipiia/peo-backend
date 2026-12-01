@@ -5,20 +5,20 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/render"
 )
 
 type AdminCoefGetter interface {
-	GetAllCoefficientAdmin(ctx context.Context) ([]*storage.CoefficientPEOAdmin, error)
+	GetAllCoefficientAdmin(ctx context.Context) ([]*model.CoefficientPEOAdmin, error)
 }
 
 // GetCoefficientAdmin возвращает коэффициенты для ПЭО
 // @Summary Получить коэффициенты
 // @Tags admin
 // @Produce json
-// @Success 200 {array} storage.CoefficientPEOAdmin "Список коэффициентов"
+// @Success 200 {array} model.CoefficientPEOAdmin "Список коэффициентов"
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/admin/coefficient [get]
 func GetCoefficientAdmin(log *slog.Logger, coef AdminCoefGetter) http.HandlerFunc {
@@ -40,14 +40,14 @@ func GetCoefficientAdmin(log *slog.Logger, coef AdminCoefGetter) http.HandlerFun
 }
 
 type AllEmployeesAdminGetter interface {
-	GetAllEmployeesAdmin(ctx context.Context) ([]*storage.EmployeesAdmin, error)
+	GetAllEmployeesAdmin(ctx context.Context) ([]*model.EmployeesAdmin, error)
 }
 
 // GetAllEmployeesAdmin возвращает список сотрудников
 // @Summary Получить сотрудников
 // @Tags admin
 // @Produce json
-// @Success 200 {array} storage.EmployeesAdmin
+// @Success 200 {array} model.EmployeesAdmin
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/admin/employees [get]
 func GetAllEmployeesAdmin(log *slog.Logger, emp AllEmployeesAdminGetter) http.HandlerFunc {
@@ -69,14 +69,14 @@ func GetAllEmployeesAdmin(log *slog.Logger, emp AllEmployeesAdminGetter) http.Ha
 }
 
 type AdminAllTeamsGetter interface {
-	GetAllTeamsAdmin(ctx context.Context) ([]*storage.TeamAdmin, error)
+	GetAllTeamsAdmin(ctx context.Context) ([]*model.TeamAdmin, error)
 }
 
 // GetAllTeams возвращает список бригад
 // @Summary Получить бригады
 // @Tags admin
 // @Produce json
-// @Success 200 {array} storage.TeamAdmin
+// @Success 200 {array} model.TeamAdmin
 // @Failure 500 {string} string "Internal server error"
 // @Router /api/admin/employees/teams [get]
 func GetAllTeams(log *slog.Logger, emp AdminAllTeamsGetter) http.HandlerFunc {

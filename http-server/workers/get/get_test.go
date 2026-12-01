@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -20,21 +20,21 @@ type MockWorkersGetter struct {
 	mock.Mock
 }
 
-func (m *MockWorkersGetter) GetAllWorkers(ctx context.Context, typeIzd string) ([]storage.GetWorkers, error) {
+func (m *MockWorkersGetter) GetAllWorkers(ctx context.Context, typeIzd string) ([]model.GetWorkers, error) {
 	args := m.Called(ctx, typeIzd)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 
-	return args.Get(0).([]storage.GetWorkers), args.Error(1)
+	return args.Get(0).([]model.GetWorkers), args.Error(1)
 }
 
 func TestGetWorkers(t *testing.T) {
 	tests := []struct {
 		name       string
 		typeIzd    string
-		mockResult []storage.GetWorkers
+		mockResult []model.GetWorkers
 		wantStatus int
 
 		mockError error
@@ -44,7 +44,7 @@ func TestGetWorkers(t *testing.T) {
 		{
 			name:    "OK",
 			typeIzd: "door",
-			mockResult: []storage.GetWorkers{
+			mockResult: []model.GetWorkers{
 				{
 					ID:   1,
 					Name: "Ivan",
@@ -87,7 +87,7 @@ func TestGetWorkers(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, w.Code)
 
 			if tt.mockResult != nil {
-				var response []storage.GetWorkers
+				var response []model.GetWorkers
 
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				assert.NoError(t, err)

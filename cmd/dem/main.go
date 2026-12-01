@@ -13,6 +13,7 @@ import (
 	"vue-golang/internal/config"
 	generate_excel "vue-golang/internal/service/generate-excel"
 	"vue-golang/internal/service/recalculate"
+	"vue-golang/internal/service/template"
 	"vue-golang/internal/storage/mysql"
 )
 
@@ -25,6 +26,7 @@ const (
 type Service struct {
 	RecalculateService   *recalculate.NormService
 	GenerateExcelService *generate_excel.GenerateExcelService
+	TemplateService      *template.TemplateService
 }
 
 type App struct {
@@ -60,6 +62,7 @@ func main() {
 
 	recalculateService := recalculate.NewNormService(storage)
 	generateExcelService := generate_excel.NewGenerateService(storage)
+	templateService := template.NewTemplateService(storage)
 	//mosquitoService := get_norm_mosquito.NewMosquitoService(storage)
 
 	app := &App{
@@ -69,6 +72,7 @@ func main() {
 		Service: Service{
 			RecalculateService:   recalculateService,
 			GenerateExcelService: generateExcelService,
+			TemplateService:      templateService,
 		},
 		//LdapClient: ldapClient,
 		ConfigClient: configClient,

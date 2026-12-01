@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"vue-golang/internal/storage"
+	"vue-golang/internal/model"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -23,7 +23,7 @@ type MockTemplateCreateProvider struct {
 	mock.Mock
 }
 
-func (m *MockTemplateCreateProvider) CreateTemplateAdmin(ctx context.Context, res storage.TemplateAdmin) error {
+func (m *MockTemplateCreateProvider) CreateTemplateAdmin(ctx context.Context, res model.TemplateAdmin) error {
 	return m.Mock.Called(ctx, res).Error(0)
 }
 
@@ -42,8 +42,8 @@ func TestSaveTemplateAdmin(t *testing.T) {
 				"code":       "1",
 				"category":   "test",
 				"profile":    "test",
-				"operations": []storage.Operation{},
-				"rules":      []storage.Rule{},
+				"operations": []model.Operation{},
+				"rules":      []model.Rule{},
 			},
 			wantStatus:  http.StatusOK,
 			invalidJSON: false,
@@ -55,8 +55,8 @@ func TestSaveTemplateAdmin(t *testing.T) {
 				"code":       "1",
 				"category":   "test",
 				"profile":    "test",
-				"operations": []storage.Operation{},
-				"rules":      []storage.Rule{},
+				"operations": []model.Operation{},
+				"rules":      []model.Rule{},
 			},
 			mockError:   errors.New("database error"),
 			wantStatus:  http.StatusInternalServerError,
@@ -75,7 +75,7 @@ func TestSaveTemplateAdmin(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockService := new(MockTemplateCreateProvider)
 			if tt.needMock {
-				mockService.On("CreateTemplateAdmin", mock.Anything, mock.MatchedBy(func(res storage.TemplateAdmin) bool {
+				mockService.On("CreateTemplateAdmin", mock.Anything, mock.MatchedBy(func(res model.TemplateAdmin) bool {
 					return res.Code == tt.body["code"].(string) && res.Category == tt.body["category"].(string) && res.Profile == tt.body["profile"].(string)
 				})).Return(tt.mockError)
 			}
