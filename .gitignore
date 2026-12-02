@@ -11,6 +11,5 @@ coverage
 backend-linux
 norm-service
 migrate
-mysql
 /bin
 tree.txt
