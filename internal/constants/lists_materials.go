@@ -17,6 +17,11 @@ var (
 		"Замок Elementis 1155 (D30) (для бугельных ручек)":   true,
 	}
 
+	// TODO ручки
+	RychkaZamok = map[string]bool{
+		"Ручка дверная круглая Stublina": true,
+	}
+
 	// TODO импост
 	ImpostCount = map[string]bool{
 		"Стойка-импост":               true,

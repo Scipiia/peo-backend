@@ -44,6 +44,8 @@ type Context struct {
 	MnogozapZamok float64
 	StandZamok    float64
 
+	RychkaZamka float64
+
 	PetliStand          float64
 	PetliRolik          float64
 	Petli3Section       float64
@@ -292,6 +294,10 @@ func BuildContextDoor(materials []*model.KlaesMaterials, dopInfo []*model.DopInf
 			ctx.StandZamok += m.Count
 		}
 
+		if constants.RychkaZamok[name] {
+			ctx.RychkaZamka += m.Count
+		}
+
 		// TODO функция для доп замка в dem_price потом раскометировать
 		//for _, price := range dopInfo {
 		//	addCount, err := strconv.Atoi(price.Position)
@@ -312,7 +318,7 @@ func BuildContextDoor(materials []*model.KlaesMaterials, dopInfo []*model.DopInf
 	//log.Printf("Смотрим материалы: HasImpost=%v, ImpostCount=%f, StublinaCount=%v, StvTCount600=%f, PetliRDRH=%v, MnogoazapoR=%f, PetliRolik=%v, PetliStand=%v,Petli#Section=%v, Pritvor=%v, PetliFural=%v, StandZamok=%v",
 	//ctx.HasImpost, ctx.ImpostCount, ctx.StublinaCount, ctx.StvTCount600, ctx.HasPetliRDRH, ctx.MnogozapZamok, ctx.PetliRolik, ctx.PetliStand, ctx.Petli3Section, ctx.PritvorKP40, ctx.HasPetliFural, ctx.StandZamok)
 
-	//log.Printf("Смотрим материалы: PetliStand=%v, PetliRolik=%v, Petli3Section=%v, PetliFural=%v, PetliRDRH=%v, PetliForNaveshCount=%v", ctx.PetliStand, ctx.PetliRolik, ctx.Petli3Section, ctx.PetliFural, ctx.PetliRDRH, ctx.PetliForNaveshCount)
+	//log.Printf("Смотрим материалы: PetliStand=%v, PetliRolik=%v, Petli3Section=%v, PetliFural=%v, PetliRDRH=%v, PetliForNaveshCount=%v, RychkaZamok=%v", ctx.PetliStand, ctx.PetliRolik, ctx.Petli3Section, ctx.PetliFural, ctx.PetliRDRH, ctx.PetliForNaveshCount, ctx.RychkaZamka)
 
 	return ctx
 }
@@ -509,6 +515,8 @@ func getCountMaterials(field string, ctx Context, itemCount int) float64 {
 		return ctx.LogKomplVst
 	case "TagCountComplectCTNWin":
 		return ctx.TagCountComplectCTNWin
+	case "RychkaZamka":
+		return ctx.RychkaZamka
 		//if ctx.HasPetliRDRH {
 		//	return float64(itemCount)
 		//}
@@ -579,6 +587,8 @@ func fieldMatches(key string, expected interface{}, ctx Context) bool {
 		return compareFloatField(ctx.PetliForNaveshCount, expected)
 	case "TagCountComplectCTNWin":
 		return compareFloatField(ctx.TagCountComplectCTNWin, expected)
+	case "RychkaZamka":
+		return compareFloatField(ctx.RychkaZamka, expected)
 	//case "LogRamCount":
 	//	return compareFloatField(ctx.LogRamCount, expected)
 	//case "LogStvCount":
